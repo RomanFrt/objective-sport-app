@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Objectif 75</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+  :root {
+    --bg: #0f1115; --card: #181b22; --line: #262a33; --txt: #e8eaee; --mut: #8b93a3;
+    --acc: #4ade80; --acc2: #38bdf8; --warn: #fbbf24; --bad: #f87171; --r: 14px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--txt);
+    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { padding: calc(env(safe-area-inset-top) + 12px) 14px 96px; max-width: 560px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 4px 0 12px; }
+  h2 { font-size: 15px; color: var(--mut); font-weight: 600; margin: 18px 0 8px; text-transform: uppercase; letter-spacing: .04em; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; margin-bottom: 10px; }
+  .coach { border-left: 3px solid var(--acc2); }
+  .mut { color: var(--mut); font-size: 14px; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row > * { flex: 1; }
+  label { display: block; font-size: 13px; color: var(--mut); margin: 10px 0 4px; }
+  input, select, textarea { width: 100%; background: #0c0e12; color: var(--txt); border: 1px solid var(--line);
+    border-radius: 10px; padding: 12px; font-size: 16px; }
+  textarea { min-height: 60px; resize: vertical; }
+  button { font: inherit; border: 0; border-radius: 10px; padding: 12px; background: #2a2f3a; color: var(--txt); cursor: pointer; }
+  button.pri { background: var(--acc); color: #06210f; font-weight: 700; width: 100%; padding: 15px; margin-top: 14px; }
+  .seg { display: flex; gap: 6px; }
+  .seg button { flex: 1; padding: 11px 0; }
+  .seg button.on { background: var(--acc2); color: #04202c; font-weight: 700; }
+  .ex { display: grid; grid-template-columns: 1fr 86px; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+  .ex:first-of-type { border-top: 0; }
+  .ex b { font-weight: 600; font-size: 15px; }
+  .ex input { padding: 9px; text-align: center; }
+  .stat { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat .card { margin: 0; }
+  .big { font-size: 26px; font-weight: 700; }
+  .day { display: flex; justify-content: space-between; align-items: center; }
+  .day.today { border-color: var(--acc2); }
+  .badge { font-size: 12px; padding: 3px 8px; border-radius: 99px; background: #2a2f3a; color: var(--mut); white-space: nowrap; }
+  .badge.ok { background: #14361f; color: var(--acc); }
+  .badge.ko { background: #3a1717; color: var(--bad); }
+  nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: #12151bf2; backdrop-filter: blur(8px);
+    border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+  nav button { flex: 1; background: none; border-radius: 0; padding: 12px 0 10px; color: var(--mut); font-size: 12px; }
+  nav button span { display: block; font-size: 20px; }
+  nav button.on { color: var(--acc); }
+  #sync { position: fixed; top: calc(env(safe-area-inset-top) + 10px); right: 12px; font-size: 12px; }
+  .hide { display: none !important; }
+  svg text { fill: var(--mut); font-size: 10px; }
+  ul.rules { margin: 6px 0 0; padding-left: 18px; }
+  ul.rules li { margin: 4px 0; font-size: 14px; }
+  .toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: #2a2f3a; padding: 10px 16px;
+    border-radius: 99px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<span id="sync" class="badge">—</span>
+<main>
+  <!-- AUJOURD'HUI -->
+  <section id="v-today">
+    <h1 id="t-title">Aujourd'hui</h1>
+    <div class="card coach"><div class="mut">Coach</div><div id="t-coach"></div></div>
+
+    <div class="card">
+      <div class="row">
+        <div><label>Date</label><input type="date" id="f-date"></div>
+        <div><label>Poids (kg)</label><input type="number" inputmode="decimal" step="0.1" id="f-poids" placeholder="83.0"></div>
+      </div>
+
+      <label>Séance</label>
+      <select id="f-seance"></select>
+      <div id="f-details" class="mut" style="margin-top:8px"></div>
+
+      <label>Faite ?</label>
+      <div class="seg" id="f-fait">
+        <button data-v="true">✅ Oui</button><button data-v="partiel">➖ En partie</button><button data-v="false">❌ Non</button>
+      </div>
+
+      <div id="f-course" class="row hide">
+        <div><label>Distance (km)</label><input type="number" inputmode="decimal" step="0.1" id="f-km"></div>
+        <div><label>Durée (min)</label><input type="number" inputmode="numeric" id="f-duree"></div>
+      </div>
+
+      <div id="f-salle" class="hide"><label>Charges (kg) — pré-remplies avec la dernière fois</label><div id="f-ex"></div></div>
+
+      <label>Ressenti</label>
+      <div class="seg" id="f-ressenti">
+        <button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button>
+      </div>
+
+      <label>Alimentation du jour</label>
+      <div class="seg" id="f-nutri">
+        <button data-v="ok">👍 Respectée</button><button data-v="moyen">😐 Bof</button><button data-v="ko">👎 Ratée</button>
+      </div>
+
+      <label>Note (douleur, fatigue, écart…)</label>
+      <textarea id="f-note"></textarea>
+
+      <button class="pri" id="f-save">Enregistrer</button>
+    </div>
+  </section>
+
+  <!-- SEMAINE -->
+  <section id="v-week" class="hide">
+    <h1>Semaine</h1>
+    <div id="w-list"></div>
+    <h2>Alimentation</h2>
+    <div class="card" id="w-nutri"></div>
+  </section>
+
+  <!-- POIDS -->
+  <section id="v-poids" class="hide">
+    <h1>Poids</h1>
+    <div class="stat">
+      <div class="card"><div class="mut">Moyenne 7 j</div><div class="big" id="p-avg">—</div></div>
+      <div class="card"><div class="mut">Perdu depuis le départ</div><div class="big" id="p-lost">—</div></div>
+      <div class="card"><div class="mut">Rythme (14 j)</div><div class="big" id="p-rate">—</div></div>
+      <div class="card"><div class="mut">Reste</div><div class="big" id="p-left">—</div></div>
+    </div>
+    <div class="card" style="margin-top:10px"><svg id="p-chart" viewBox="0 0 340 200" width="100%"></svg></div>
+    <div class="card mut" id="p-proj"></div>
+  </section>
+
+  <!-- REGLAGES -->
+  <section id="v-set" class="hide">
+    <h1>Réglages</h1>
+    <div class="card">
+      <label>Utilisateur GitHub</label><input id="s-owner" autocapitalize="off" autocorrect="off" placeholder="RomanFrt">
+      <label>Dépôt</label><input id="s-repo" autocapitalize="off" autocorrect="off" placeholder="ObjectiveSport">
+      <label>Branche</label><input id="s-branch" autocapitalize="off" autocorrect="off" placeholder="main">
+      <label>Token (fine-grained, accès Contents en lecture/écriture sur ce dépôt uniquement)</label>
+      <input id="s-token" type="password" autocapitalize="off" autocorrect="off" placeholder="github_pat_…">
+      <button class="pri" id="s-save">Enregistrer et synchroniser</button>
+    </div>
+    <div class="card">
+      <div class="mut" id="s-info"></div>
+      <div class="row" style="margin-top:10px">
+        <button id="s-sync">🔄 Synchroniser</button>
+        <button id="s-export">⬇️ Exporter</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button data-v="today" class="on"><span>📝</span>Aujourd'hui</button>
+  <button data-v="week"><span>📅</span>Semaine</button>
+  <button data-v="poids"><span>📉</span>Poids</button>
+  <button data-v="set"><span>⚙️</span>Réglages</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const JOURS = ["dim", "lun", "mar", "mer", "jeu", "ven", "sam"];
+const JOURS_LONG = { lun: "Lundi", mar: "Mardi", mer: "Mercredi", jeu: "Jeudi", ven: "Vendredi", sam: "Samedi", dim: "Dimanche" };
+const LS = {
+  get: (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+
+let cfg = LS.get("o75_cfg", { owner: "RomanFrt", repo: "ObjectiveSport", branch: "main", token: "" });
+let plan = LS.get("o75_plan", null);
+let log = LS.get("o75_log", { jours: {} });
+let dirty = LS.get("o75_dirty", false);
+let lastSync = LS.get("o75_lastsync", null);
+
+// ---------- utilitaires ----------
+const iso = (d) => { const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return z.toISOString().slice(0, 10); };
+const parseDay = (s) => new Date(s + "T12:00:00");
+const toast = (m) => { const t = $("#toast"); t.textContent = m; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 2200); };
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function b64encode(str) { const bytes = new TextEncoder().encode(str); let bin = ""; bytes.forEach((b) => (bin += String.fromCharCode(b))); return btoa(bin); }
+function b64decode(b64) { const bin = atob(b64.replace(/\s/g, "")); const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0)); return new TextDecoder().decode(bytes); }
+
+// ---------- GitHub ----------
+const ready = () => cfg.owner && cfg.repo && cfg.token;
+async function gh(path, opts = {}) {
+  const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${path}`;
+  const r = await fetch(opts.method === "PUT" ? url : `${url}?ref=${encodeURIComponent(cfg.branch || "main")}&t=${Date.now()}`, {
+    method: opts.method || "GET",
+    headers: { Authorization: `Bearer ${cfg.token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+    cache: "no-store",
+  });
+  if (r.status === 404 && opts.allow404) return null;
+  if (!r.ok) throw new Error(`GitHub ${r.status} sur ${path}`);
+  return r.json();
+}
+async function getJson(path, allow404) {
+  const r = await gh(path, { allow404 });
+  if (!r) return { data: null, sha: undefined };
+  return { data: JSON.parse(b64decode(r.content)), sha: r.sha };
+}
+// Fusion jour par jour : l'entrée la plus récemment modifiée gagne.
+function mergeLogs(a, b) {
+  const out = { jours: { ...(a?.jours || {}) } };
+  for (const [d, e] of Object.entries(b?.jours || {})) {
+    const cur = out.jours[d];
+    if (!cur || (e.maj || "") > (cur.maj || "")) out.jours[d] = e;
+  }
+  return out;
+}
+let syncing = false;
+async function sync() {
+  if (!ready()) { setSync("non configuré"); return; }
+  if (syncing) return;
+  syncing = true; setSync("sync…");
+  try {
+    const p = await getJson("data/plan.json");
+    if (p.data) { plan = p.data; LS.set("o75_plan", plan); }
+    const remote = await getJson("data/log.json", true);
+    const merged = mergeLogs(remote.data || { jours: {} }, log);
+    const changed = JSON.stringify(merged) !== JSON.stringify(remote.data || { jours: {} });
+    if (changed) {
+      await gh("data/log.json", { method: "PUT", body: {
+        message: `log: check-in ${iso(new Date())}`,
+        content: b64encode(JSON.stringify(merged, null, 2) + "\n"),
+        sha: remote.sha, branch: cfg.branch || "main",
+      }});
+    }
+    log = merged; LS.set("o75_log", log);
+    dirty = false; LS.set("o75_dirty", false);
+    lastSync = new Date().toISOString(); LS.set("o75_lastsync", lastSync);
+    setSync("✓ synchro");
+    renderAll();
+  } catch (e) {
+    console.error(e);
+    setSync(navigator.onLine ? "⚠ erreur" : "hors ligne");
+    toast(e.message.includes("401") ? "Token invalide ou expiré" : e.message.includes("409") ? "Conflit, nouvel essai…" : "Sync échouée, données gardées sur le téléphone");
+    if (e.message.includes("409")) setTimeout(() => { syncing = false; sync(); }, 800);
+  } finally { syncing = false; }
+}
+function setSync(t) { const el = $("#sync"); el.textContent = dirty && t.startsWith("✓") ? "● à envoyer" : t;
+  el.className = "badge " + (t.startsWith("✓") ? "ok" : t.startsWith("⚠") ? "ko" : ""); }
+
+// ---------- formulaire du jour ----------
+const form = { fait: null, ressenti: null, nutrition: null };
+function seg(id, key) {
+  $(id).addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    form[key] = form[key] === b.dataset.v ? null : b.dataset.v;
+    paintSeg(id, form[key]);
+  });
+}
+function paintSeg(id, v) { document.querySelectorAll(`${id} button`).forEach((b) => b.classList.toggle("on", b.dataset.v === String(v))); }
+seg("#f-fait", "fait"); seg("#f-ressenti", "ressenti"); seg("#f-nutri", "nutrition");
+
+function lastLoads() {
+  const res = {};
+  Object.keys(log.jours).sort().forEach((d) => Object.assign(res, log.jours[d].charges || {}));
+  return res;
+}
+function renderSessionFields(sid, entry) {
+  const s = plan?.seances?.[sid];
+  $("#f-course").classList.toggle("hide", s?.type !== "course");
+  $("#f-salle").classList.toggle("hide", s?.type !== "salle");
+  let det = "";
+  if (s?.type === "course") det = `<b>${s.km} km</b> — ${esc(s.details || "")}`;
+  else if (s?.type === "salle") det = `${s.duree_min || 45} min${s.optionnel ? " · optionnelle" : ""}${s.note ? " — " + esc(s.note) : ""}`;
+  else if (s) det = esc(s.details || "");
+  $("#f-details").innerHTML = det;
+  if (s?.type === "salle") {
+    const last = lastLoads();
+    $("#f-ex").innerHTML = s.exercices.map((x, i) => `
+      <div class="ex"><div><b>${esc(x.nom)}</b><div class="mut">${x.series} × ${esc(x.reps)} · repos ${x.repos_s || 90}s</div></div>
+      <input type="number" inputmode="decimal" step="0.5" data-ex="${esc(x.nom)}" placeholder="${last[x.nom] ?? "kg"}"
+        value="${entry?.charges?.[x.nom] ?? ""}"></div>`).join("");
+  }
+}
+function loadDay(date) {
+  const e = log.jours[date] || {};
+  const dow = JOURS[parseDay(date).getDay()];
+  const planned = plan?.semaine?.[dow] || "repos";
+  const sid = e.seance || planned;
+  const opts = Object.entries(plan?.seances || {}).map(([k, v]) =>
+    `<option value="${k}" ${k === sid ? "selected" : ""}>${esc(v.nom)}${k === planned ? " (prévu)" : ""}</option>`).join("");
+  $("#f-seance").innerHTML = opts;
+  $("#f-poids").value = e.poids ?? "";
+  $("#f-km").value = e.km ?? "";
+  $("#f-duree").value = e.duree_min ?? "";
+  $("#f-note").value = e.note ?? "";
+  form.fait = e.fait === undefined ? null : String(e.fait);
+  form.ressenti = e.ressenti == null ? null : String(e.ressenti);
+  form.nutrition = e.nutrition ?? null;
+  paintSeg("#f-fait", form.fait); paintSeg("#f-ressenti", form.ressenti); paintSeg("#f-nutri", form.nutrition);
+  renderSessionFields(sid, e);
+  const d = parseDay(date);
+  $("#t-title").textContent = date === iso(new Date()) ? "Aujourd'hui" :
+    d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+}
+$("#f-date").addEventListener("change", (e) => loadDay(e.target.value));
+$("#f-seance").addEventListener("change", (e) => renderSessionFields(e.target.value, log.jours[$("#f-date").value]));
+$("#f-save").addEventListener("click", () => {
+  const date = $("#f-date").value;
+  const sid = $("#f-seance").value;
+  const num = (v) => (v === "" || v == null ? null : Number(String(v).replace(",", ".")));
+  const entry = { seance: sid, maj: new Date().toISOString() };
+  const poids = num($("#f-poids").value);
+  if (poids != null) {
+    if (poids < 40 || poids > 200) { toast("Poids incohérent"); return; }
+    entry.poids = poids;
+  }
+  if (form.fait != null) entry.fait = form.fait === "partiel" ? "partiel" : form.fait === "true";
+  if (form.ressenti) entry.ressenti = Number(form.ressenti);
+  if (form.nutrition) entry.nutrition = form.nutrition;
+  const type = plan?.seances?.[sid]?.type;
+  if (type === "course") { const km = num($("#f-km").value), du = num($("#f-duree").value); if (km != null) entry.km = km; if (du != null) entry.duree_min = du; }
+  if (type === "salle") {
+    const ch = {};
+    document.querySelectorAll("#f-ex input").forEach((i) => { const v = num(i.value); if (v != null) ch[i.dataset.ex] = v; });
+    if (Object.keys(ch).length) entry.charges = ch;
+  }
+  const note = $("#f-note").value.trim(); if (note) entry.note = note;
+  log.jours[date] = entry; LS.set("o75_log", log);
+  dirty = true; LS.set("o75_dirty", true);
+  toast("Enregistré"); setSync("● à envoyer");
+  renderAll(); sync();
+});
+
+// ---------- semaine ----------
+function renderWeek() {
+  const now = new Date(); const monday = new Date(now); monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+  const today = iso(now);
+  $("#w-list").innerHTML = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"].map((k, i) => {
+    const d = new Date(monday); d.setDate(monday.getDate() + i); const ds = iso(d);
+    const sid = plan?.semaine?.[k] || "repos"; const s = plan?.seances?.[sid] || { nom: sid };
+    const e = log.jours[ds];
+    let b = "";
+    if (e?.fait === true) b = `<span class="badge ok">fait</span>`;
+    else if (e?.fait === "partiel") b = `<span class="badge">partiel</span>`;
+    else if (e?.fait === false) b = `<span class="badge ko">raté</span>`;
+    else if (ds < today && s.type !== "repos") b = `<span class="badge ko">?</span>`;
+    const extra = s.type === "course" ? ` · ${s.km} km` : s.optionnel ? " · optionnelle" : "";
+    return `<div class="card day ${ds === today ? "today" : ""}" data-d="${ds}">
+      <div><div class="mut">${JOURS_LONG[k]} ${d.getDate()}</div><div>${esc(s.nom)}${extra}</div></div>${b}</div>`;
+  }).join("");
+  document.querySelectorAll("#w-list .day").forEach((el) => el.addEventListener("click", () => {
+    $("#f-date").value = el.dataset.d; loadDay(el.dataset.d); show("today");
+  }));
+  const n = plan?.nutrition;
+  $("#w-nutri").innerHTML = n ? `<div><b>${n.kcal} kcal</b> · <b>${n.proteines_g} g</b> de protéines / jour</div>
+    <ul class="rules">${(n.regles || []).map((r) => `<li>${esc(r)}</li>`).join("")}</ul>` : "";
+}
+
+// ---------- poids ----------
+function weights() { return Object.entries(log.jours).filter(([, e]) => typeof e.poids === "number").map(([d, e]) => ({ d, kg: e.poids })).sort((a, b) => a.d.localeCompare(b.d)); }
+function avgAround(ws, endDate, days) {
+  const end = parseDay(endDate).getTime(), start = end - (days - 1) * 864e5;
+  const sel = ws.filter((w) => { const t = parseDay(w.d).getTime(); return t >= start && t <= end; });
+  return sel.length ? sel.reduce((s, w) => s + w.kg, 0) / sel.length : null;
+}
+function renderPoids() {
+  const ws = weights(); const o = plan?.objectif || {};
+  const today = iso(new Date());
+  const a7 = avgAround(ws, today, 7);
+  const prev = avgAround(ws, iso(new Date(Date.now() - 14 * 864e5)), 7);
+  const ref = a7 ?? ws.at(-1)?.kg;
+  $("#p-avg").textContent = a7 ? a7.toFixed(1) : "—";
+  $("#p-lost").textContent = ref && o.depart_kg ? (o.depart_kg - ref).toFixed(1) + " kg" : "—";
+  const rate = a7 && prev ? (prev - a7) / 2 : null;
+  $("#p-rate").textContent = rate != null ? (rate >= 0 ? "-" : "+") + Math.abs(rate).toFixed(2) + "/sem" : "—";
+  $("#p-left").textContent = ref && o.cible_kg ? Math.max(0, ref - o.cible_kg).toFixed(1) + " kg" : "—";
+  let proj = "Pèse-toi chaque matin : la tendance compte, pas le chiffre du jour.";
+  if (rate && rate > 0.05 && ref) {
+    const wk = (ref - o.cible_kg) / rate; const d = new Date(Date.now() + wk * 7 * 864e5);
+    proj = `À ce rythme, ${o.cible_kg} kg vers le <b>${d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}</b> (cible : ${parseDay(o.cible_date).toLocaleDateString("fr-FR")}).`;
+    if (rate > 1) proj += " ⚠ Plus de 1 kg/semaine : risque de perte musculaire.";
+  } else if (rate != null && rate <= 0.05) proj = "Pas de baisse sur 14 jours. Si ça dure une semaine de plus, -200 kcal.";
+  $("#p-proj").innerHTML = proj;
+
+  const svg = $("#p-chart");
+  const pts = [{ d: o.depart_date, kg: o.depart_kg }, ...ws].filter((p) => p.d && p.kg);
+  if (pts.length < 2) { svg.innerHTML = `<text x="170" y="100" text-anchor="middle">Pas encore assez de pesées</text>`; return; }
+  const W = 340, H = 200, P = { l: 30, r: 10, t: 10, b: 22 };
+  const t0 = parseDay(pts[0].d).getTime(), t1 = Math.max(parseDay(pts.at(-1).d).getTime(), t0 + 864e5);
+  const ks = pts.map((p) => p.kg).concat(o.cible_kg); const lo = Math.floor(Math.min(...ks) - 0.5), hi = Math.ceil(Math.max(...ks) + 0.5);
+  const x = (d) => P.l + ((parseDay(d).getTime() - t0) / (t1 - t0)) * (W - P.l - P.r);
+  const y = (k) => P.t + ((hi - k) / (hi - lo)) * (H - P.t - P.b);
+  let g = "";
+  for (let k = lo; k <= hi; k += Math.max(1, Math.round((hi - lo) / 5))) g += `<line x1="${P.l}" x2="${W - P.r}" y1="${y(k)}" y2="${y(k)}" stroke="#262a33"/><text x="${P.l - 4}" y="${y(k) + 3}" text-anchor="end">${k}</text>`;
+  g += `<line x1="${P.l}" x2="${W - P.r}" y1="${y(o.cible_kg)}" y2="${y(o.cible_kg)}" stroke="#4ade80" stroke-dasharray="4 4"/>`;
+  g += pts.map((p) => `<circle cx="${x(p.d)}" cy="${y(p.kg)}" r="2.5" fill="#8b93a3"/>`).join("");
+  const avg = pts.map((p) => ({ d: p.d, kg: avgAround(pts, p.d, 7) }));
+  g += `<polyline fill="none" stroke="#38bdf8" stroke-width="2.5" points="${avg.map((p) => `${x(p.d)},${y(p.kg)}`).join(" ")}"/>`;
+  g += `<text x="${P.l}" y="${H - 6}">${parseDay(pts[0].d).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}</text>`;
+  g += `<text x="${W - P.r}" y="${H - 6}" text-anchor="end">${parseDay(pts.at(-1).d).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}</text>`;
+  svg.innerHTML = g;
+}
+
+// ---------- réglages ----------
+function renderSet() {
+  $("#s-owner").value = cfg.owner; $("#s-repo").value = cfg.repo; $("#s-branch").value = cfg.branch || "main"; $("#s-token").value = cfg.token;
+  $("#s-info").innerHTML = `Dernière synchro : ${lastSync ? new Date(lastSync).toLocaleString("fr-FR") : "jamais"}<br>
+    Plan : ${plan ? "v" + plan.version + " du " + plan.maj : "non chargé"}<br>Jours saisis : ${Object.keys(log.jours).length}`;
+}
+$("#s-save").addEventListener("click", () => {
+  cfg = { owner: $("#s-owner").value.trim(), repo: $("#s-repo").value.trim(), branch: $("#s-branch").value.trim() || "main", token: $("#s-token").value.trim() };
+  LS.set("o75_cfg", cfg); toast("Réglages enregistrés"); sync();
+});
+$("#s-sync").addEventListener("click", sync);
+$("#s-export").addEventListener("click", () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(log, null, 2)], { type: "application/json" }));
+  a.download = `objectif75-log-${iso(new Date())}.json`; a.click();
+});
+
+// ---------- navigation ----------
+function show(v) {
+  ["today", "week", "poids", "set"].forEach((k) => $("#v-" + k).classList.toggle("hide", k !== v));
+  document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click", () => show(b.dataset.v)));
+
+function renderAll() {
+  $("#t-coach").textContent = plan?.coach || (ready() ? "Synchronisation du plan…" : "Va dans Réglages pour connecter ton dépôt GitHub.");
+  if (plan) loadDay($("#f-date").value);
+  renderWeek(); renderPoids(); renderSet();
+}
+
+$("#f-date").value = iso(new Date());
+renderAll();
+setSync(ready() ? (dirty ? "● à envoyer" : "—") : "non configuré");
+if (!ready()) show("set");
+sync();
+window.addEventListener("online", sync);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") sync(); });
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
