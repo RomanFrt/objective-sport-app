@@ -3,439 +3,691 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f1115">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#EEF0EC" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151917" media="(prefers-color-scheme: dark)">
 <title>Objectif 75</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --bg: #0f1115; --card: #181b22; --line: #262a33; --txt: #e8eaee; --mut: #8b93a3;
-    --acc: #4ade80; --acc2: #38bdf8; --warn: #fbbf24; --bad: #f87171; --r: 14px;
-  }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; background: var(--bg); color: var(--txt);
-    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  main { padding: calc(env(safe-area-inset-top) + 12px) 14px 96px; max-width: 560px; margin: 0 auto; }
-  h1 { font-size: 22px; margin: 4px 0 12px; }
-  h2 { font-size: 15px; color: var(--mut); font-weight: 600; margin: 18px 0 8px; text-transform: uppercase; letter-spacing: .04em; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; margin-bottom: 10px; }
-  .coach { border-left: 3px solid var(--acc2); }
-  .mut { color: var(--mut); font-size: 14px; }
-  .row { display: flex; gap: 8px; align-items: center; }
-  .row > * { flex: 1; }
-  label { display: block; font-size: 13px; color: var(--mut); margin: 10px 0 4px; }
-  input, select, textarea { width: 100%; background: #0c0e12; color: var(--txt); border: 1px solid var(--line);
-    border-radius: 10px; padding: 12px; font-size: 16px; }
-  textarea { min-height: 60px; resize: vertical; }
-  button { font: inherit; border: 0; border-radius: 10px; padding: 12px; background: #2a2f3a; color: var(--txt); cursor: pointer; }
-  button.pri { background: var(--acc); color: #06210f; font-weight: 700; width: 100%; padding: 15px; margin-top: 14px; }
-  .seg { display: flex; gap: 6px; }
-  .seg button { flex: 1; padding: 11px 0; }
-  .seg button.on { background: var(--acc2); color: #04202c; font-weight: 700; }
-  .ex { display: grid; grid-template-columns: 1fr 86px; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
-  .ex:first-of-type { border-top: 0; }
-  .ex b { font-weight: 600; font-size: 15px; }
-  .ex input { padding: 9px; text-align: center; }
-  .stat { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .stat .card { margin: 0; }
-  .big { font-size: 26px; font-weight: 700; }
-  .day { display: flex; justify-content: space-between; align-items: center; }
-  .day.today { border-color: var(--acc2); }
-  .badge { font-size: 12px; padding: 3px 8px; border-radius: 99px; background: #2a2f3a; color: var(--mut); white-space: nowrap; }
-  .badge.ok { background: #14361f; color: var(--acc); }
-  .badge.ko { background: #3a1717; color: var(--bad); }
-  nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: #12151bf2; backdrop-filter: blur(8px);
-    border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
-  nav button { flex: 1; background: none; border-radius: 0; padding: 12px 0 10px; color: var(--mut); font-size: 12px; }
-  nav button span { display: block; font-size: 20px; }
-  nav button.on { color: var(--acc); }
-  #sync { position: fixed; top: calc(env(safe-area-inset-top) + 10px); right: 12px; font-size: 12px; }
-  .hide { display: none !important; }
-  svg text { fill: var(--mut); font-size: 10px; }
-  ul.rules { margin: 6px 0 0; padding-left: 18px; }
-  ul.rules li { margin: 4px 0; font-size: 14px; }
-  .toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: #2a2f3a; padding: 10px 16px;
-    border-radius: 99px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
-  .toast.show { opacity: 1; }
+:root {
+  --bg: #EEF0EC; --surf: #FFFFFF; --ink: #1D2421; --mut: #66706B; --line: #D6DBD6;
+  --plate: #1D2421; --plate-txt: #F4F5F2; --plate-mut: #A9B2AD;
+  --balise: #F1C21B; --moss: #2E7D4F; --red: #C8252C; --field: #F5F7F4;
+  --cond: "Barlow Condensed", "Roboto Condensed", "Arial Narrow", sans-serif;
+  --body: "Barlow", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #151917; --surf: #1E2421; --ink: #ECEFEA; --mut: #9AA39E; --line: #2D3531;
+    --plate: #0E1110; --plate-line: #2D3531; --plate-txt: #F4F5F2; --plate-mut: #8E9893; --field: #171C1A; --moss: #3E9B65; --red: #E0484E; }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 var(--body); }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--balise); outline-offset: 2px; }
+main { max-width: 560px; margin: 0 auto; padding: 0 16px calc(96px + env(safe-area-inset-bottom)); }
+
+/* Barre du haut : date */
+.top { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: calc(env(safe-area-inset-top) + 10px) 0 10px;
+  display: flex; align-items: center; gap: 6px; }
+.top h1 { flex: 1; margin: 0; font: 700 30px/1.05 var(--cond); letter-spacing: .01em; }
+.top h1 small { display: block; font: 500 14px var(--body); color: var(--mut); letter-spacing: 0; }
+.nav-d { width: 44px; height: 44px; border: 1px solid var(--line); background: var(--surf); border-radius: 12px; font-size: 20px; }
+.nav-d:disabled { opacity: .35; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--mut); margin-left: 4px; flex: none; }
+.dot.ok { background: var(--moss); } .dot.wait { background: var(--balise); } .dot.err { background: var(--red); }
+
+/* Panneau de séance (signalétique de sentier) */
+.plate { background: var(--plate); color: var(--plate-txt); border: 1px solid var(--plate-line, var(--plate)); border-radius: 6px; padding: 18px 18px 18px; position: relative; margin: 6px 0 14px; }
+.blaze { display: flex; flex-direction: column; gap: 3px; margin-bottom: 12px; }
+.blaze i { display: block; width: 34px; height: 7px; border-radius: 1px; }
+.blaze i:first-child { background: #F4F5F2; } .blaze i:last-child { background: var(--red); }
+.blaze.y i:last-child { background: var(--balise); } .blaze.g i:last-child { background: #8E9893; }
+.plate h2 { margin: 0; font: 700 34px/1 var(--cond); }
+.plate .sub { color: var(--plate-mut); margin-top: 6px; font-size: 15px; }
+.plate .kv { display: flex; gap: 22px; margin-top: 14px; }
+.plate .kv b { display: block; font: 700 28px/1 var(--cond); }
+.plate .kv span { font-size: 13px; color: var(--plate-mut); }
+.plate select { position: absolute; top: 14px; right: 14px; max-width: 46%; background: transparent; border: 1px solid #3A4440;
+  color: var(--plate-mut); border-radius: 10px; padding: 6px 8px; font-size: 13px; }
+
+.go { width: 100%; height: 58px; border: 0; border-radius: 12px; background: var(--balise); color: #1D2421;
+  font: 700 22px var(--cond); letter-spacing: .01em; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.go.done { background: var(--moss); color: #fff; }
+.go:active { transform: scale(.985); }
+.quiet { background: none; border: 0; color: var(--mut); text-decoration: underline; padding: 10px 4px; font-size: 14px; }
+
+.box { background: var(--surf); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
+.box h3 { margin: 0 0 8px; font: 600 20px var(--cond); }
+.coach { border-left: 4px solid var(--balise); }
+.coach p { margin: 0; }
+.mut { color: var(--mut); font-size: 14px; }
+.row { display: flex; gap: 10px; align-items: center; }
+.grow { flex: 1; min-width: 0; }
+
+input[type=text], input[type=time], input[type=password], input[type=search], textarea, select.f {
+  width: 100%; background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: 12px; font-size: 16px; }
+textarea { min-height: 76px; resize: vertical; }
+.btn { border: 1px solid var(--line); background: var(--surf); border-radius: 12px; padding: 12px 14px; font-weight: 600; white-space: nowrap; }
+.btn.ink { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.btn.sm { padding: 8px 12px; font-size: 14px; border-radius: 10px; }
+label.l { display: block; font-size: 14px; color: var(--mut); margin: 12px 0 6px; }
+
+/* Exercices */
+.ex { display: grid; grid-template-columns: 1fr 92px; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.ex:first-of-type { border-top: 0; padding-top: 2px; }
+.ex b { font-weight: 600; }
+.ex input { text-align: right; padding: 10px 30px 10px 6px; }
+.ex .unit { position: relative; } .ex .unit::after { content: "kg"; position: absolute; right: 9px; top: 50%; transform: translateY(-50%); color: var(--mut); font-size: 13px; pointer-events: none; }
+
+/* Pesée */
+.weigh { display: flex; gap: 10px; align-items: stretch; }
+.weigh input { font: 700 26px var(--cond); text-align: center; }
+.big { font: 700 34px/1 var(--cond); }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.stats .box { margin: 0; }
+.stats .big { font-size: 30px; margin-top: 4px; }
+
+/* Barres */
+.bar { height: 10px; background: var(--field); border: 1px solid var(--line); border-radius: 99px; overflow: hidden; margin: 6px 0 2px; }
+.bar i { display: block; height: 100%; background: var(--ink); border-radius: 99px; }
+.bar.over i { background: var(--red); }
+.tot { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.tot .big { font-size: 38px; }
+
+/* Repas */
+.meal h3 { display: flex; justify-content: space-between; align-items: baseline; }
+.meal h3 span { font: 500 14px var(--body); color: var(--mut); }
+.item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.item:first-of-type { border-top: 0; }
+.item .grow div:last-child { font-size: 13px; color: var(--mut); }
+.item .k { font: 600 18px var(--cond); white-space: nowrap; }
+.x { width: 34px; height: 34px; border: 0; background: none; color: var(--mut); font-size: 20px; border-radius: 8px; }
+.meal .acts { display: flex; gap: 8px; margin-top: 10px; }
+.meal .acts .btn { flex: 1; }
+
+/* Semaine */
+.day { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.day:first-child { border-top: 0; }
+.day .d { width: 42px; text-align: center; font: 700 22px/1 var(--cond); }
+.day .d small { display: block; font: 500 12px var(--body); color: var(--mut); text-transform: none; }
+.day.today .d { color: var(--red); }
+.tag { font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 99px; background: var(--field); color: var(--mut); border: 1px solid var(--line); white-space: nowrap; }
+.tag.ok { background: var(--moss); color: #fff; border-color: var(--moss); }
+.tag.ko { color: var(--red); border-color: var(--red); background: none; }
+ul.rules { margin: 4px 0 0; padding-left: 18px; } ul.rules li { margin: 5px 0; }
+
+/* Navigation */
+nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; background: var(--surf);
+  border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+nav.tabs button { flex: 1; border: 0; background: none; padding: 9px 0 8px; font-size: 12px; color: var(--mut); position: relative; }
+nav.tabs svg { display: block; margin: 0 auto 3px; width: 24px; height: 24px; }
+nav.tabs button.on { color: var(--ink); font-weight: 600; }
+nav.tabs button.on::before { content: ""; position: absolute; top: 0; left: 30%; right: 30%; height: 3px; background: var(--red); border-radius: 0 0 3px 3px; }
+
+/* Feuille (bottom sheet) */
+.veil { position: fixed; inset: 0; background: rgba(10,12,11,.45); z-index: 20; opacity: 0; pointer-events: none; transition: opacity .18s; }
+.veil.on { opacity: 1; pointer-events: auto; }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; background: var(--bg); border-radius: 18px 18px 0 0;
+  max-height: 88vh; overflow: auto; padding: 8px 16px calc(20px + env(safe-area-inset-bottom)); transform: translateY(105%); transition: transform .22s ease-out; max-width: 600px; margin: 0 auto; }
+.sheet.on { transform: none; visibility: visible; }
+.sheet:not(.on) { visibility: hidden; transition: transform .22s ease-out, visibility 0s .22s; }
+.grab { width: 40px; height: 5px; background: var(--line); border-radius: 9px; margin: 4px auto 12px; }
+.seg { display: flex; background: var(--field); border: 1px solid var(--line); border-radius: 12px; padding: 3px; gap: 3px; margin-bottom: 12px; }
+.seg button { flex: 1; border: 0; background: none; padding: 9px 0; border-radius: 9px; font-weight: 600; color: var(--mut); font-size: 15px; }
+.seg button.on { background: var(--surf); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.res { display: flex; align-items: center; gap: 10px; padding: 12px 2px; border-top: 1px solid var(--line); width: 100%; background: none; border-left: 0; border-right: 0; border-bottom: 0; text-align: left; }
+.res:first-child { border-top: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.chips button { border: 1px solid var(--line); background: var(--surf); border-radius: 99px; padding: 8px 13px; font-size: 14px; }
+.chips button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.cam { position: relative; border-radius: 14px; overflow: hidden; background: #000; aspect-ratio: 4/3; }
+.cam video { width: 100%; height: 100%; object-fit: cover; }
+.cam::after { content: ""; position: absolute; left: 12%; right: 12%; top: 38%; bottom: 38%; border: 3px solid var(--balise); border-radius: 8px; }
+.calc { display: flex; gap: 18px; margin: 12px 0; }
+.calc b { display: block; font: 700 30px/1 var(--cond); }
+.calc span { font-size: 13px; color: var(--mut); }
+
+.toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 12px); transform: translate(-50%, -10px); background: var(--ink); color: var(--bg);
+  padding: 11px 18px; border-radius: 12px; font-size: 15px; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 30; max-width: 90vw; }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+.hide { display: none !important; }
+svg.chart text { fill: var(--mut); font: 11px var(--body); }
+details summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
-<span id="sync" class="badge">—</span>
 <main>
-  <!-- AUJOURD'HUI -->
-  <section id="v-today">
-    <h1 id="t-title">Aujourd'hui</h1>
-    <div class="card coach"><div class="mut">Coach</div><div id="t-coach"></div></div>
+  <header class="top" id="top">
+    <button class="nav-d" id="d-prev" aria-label="Jour précédent">‹</button>
+    <h1 id="d-title">—</h1>
+    <button class="nav-d" id="d-next" aria-label="Jour suivant">›</button>
+    <span class="dot" id="sync-dot" title="Synchronisation"></span>
+  </header>
 
-    <div class="card">
-      <div class="row">
-        <div><label>Date</label><input type="date" id="f-date"></div>
-        <div><label>Poids (kg)</label><input type="number" inputmode="decimal" step="0.1" id="f-poids" placeholder="83.0"></div>
-      </div>
-
-      <label>Séance</label>
-      <select id="f-seance"></select>
-      <div id="f-details" class="mut" style="margin-top:8px"></div>
-
-      <label>Faite ?</label>
-      <div class="seg" id="f-fait">
-        <button data-v="true">✅ Oui</button><button data-v="partiel">➖ En partie</button><button data-v="false">❌ Non</button>
-      </div>
-
-      <div id="f-course" class="row hide">
-        <div><label>Distance (km)</label><input type="number" inputmode="decimal" step="0.1" id="f-km"></div>
-        <div><label>Durée (min)</label><input type="number" inputmode="numeric" id="f-duree"></div>
-      </div>
-
-      <div id="f-salle" class="hide"><label>Charges (kg) — pré-remplies avec la dernière fois</label><div id="f-ex"></div></div>
-
-      <label>Ressenti</label>
-      <div class="seg" id="f-ressenti">
-        <button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button>
-      </div>
-
-      <label>Alimentation du jour</label>
-      <div class="seg" id="f-nutri">
-        <button data-v="ok">👍 Respectée</button><button data-v="moyen">😐 Bof</button><button data-v="ko">👎 Ratée</button>
-      </div>
-
-      <label>Note (douleur, fatigue, écart…)</label>
-      <textarea id="f-note"></textarea>
-
-      <button class="pri" id="f-save">Enregistrer</button>
-    </div>
-  </section>
-
-  <!-- SEMAINE -->
-  <section id="v-week" class="hide">
-    <h1>Semaine</h1>
-    <div id="w-list"></div>
-    <h2>Alimentation</h2>
-    <div class="card" id="w-nutri"></div>
-  </section>
-
-  <!-- POIDS -->
-  <section id="v-poids" class="hide">
-    <h1>Poids</h1>
-    <div class="stat">
-      <div class="card"><div class="mut">Moyenne 7 j</div><div class="big" id="p-avg">—</div></div>
-      <div class="card"><div class="mut">Perdu depuis le départ</div><div class="big" id="p-lost">—</div></div>
-      <div class="card"><div class="mut">Rythme (14 j)</div><div class="big" id="p-rate">—</div></div>
-      <div class="card"><div class="mut">Reste</div><div class="big" id="p-left">—</div></div>
-    </div>
-    <div class="card" style="margin-top:10px"><svg id="p-chart" viewBox="0 0 340 200" width="100%"></svg></div>
-    <div class="card mut" id="p-proj"></div>
-  </section>
-
-  <!-- REGLAGES -->
-  <section id="v-set" class="hide">
-    <h1>Réglages</h1>
-    <div class="card">
-      <label>Utilisateur GitHub</label><input id="s-owner" autocapitalize="off" autocorrect="off" placeholder="RomanFrt">
-      <label>Dépôt</label><input id="s-repo" autocapitalize="off" autocorrect="off" placeholder="ObjectiveSport">
-      <label>Branche</label><input id="s-branch" autocapitalize="off" autocorrect="off" placeholder="main">
-      <label>Token (fine-grained, accès Contents en lecture/écriture sur ce dépôt uniquement)</label>
-      <input id="s-token" type="password" autocapitalize="off" autocorrect="off" placeholder="github_pat_…">
-      <button class="pri" id="s-save">Enregistrer et synchroniser</button>
-    </div>
-    <div class="card">
-      <div class="mut" id="s-info"></div>
-      <div class="row" style="margin-top:10px">
-        <button id="s-sync">🔄 Synchroniser</button>
-        <button id="s-export">⬇️ Exporter</button>
-      </div>
-    </div>
-  </section>
+  <section id="v-today"></section>
+  <section id="v-repas" class="hide"></section>
+  <section id="v-week" class="hide"></section>
+  <section id="v-poids" class="hide"></section>
+  <section id="v-set" class="hide"></section>
 </main>
 
-<nav>
-  <button data-v="today" class="on"><span>📝</span>Aujourd'hui</button>
-  <button data-v="week"><span>📅</span>Semaine</button>
-  <button data-v="poids"><span>📉</span>Poids</button>
-  <button data-v="set"><span>⚙️</span>Réglages</button>
+<nav class="tabs" id="tabs">
+  <button data-v="today" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>Aujourd'hui</button>
+  <button data-v="repas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10"/><path d="M17 21V3c-2 1-3 4-3 8h3"/></svg>Repas</button>
+  <button data-v="week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Semaine</button>
+  <button data-v="poids"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 9a5 5 0 0 1 8 0l-3 3"/></svg>Poids</button>
+  <button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Réglages</button>
 </nav>
-<div class="toast" id="toast"></div>
+
+<div class="veil" id="veil"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="sheet-body"></div></div>
+<div class="toast" id="toast" role="status"></div>
 
 <script>
 "use strict";
-const $ = (s) => document.querySelector(s);
+const VAPID_PUBLIC = "BPQnk3viPkwuPivDZXlRpZ3OuutTEQcNzt3XxkKq8YKjx6ZdCAuo79uUd0WHHtCOq3eX330p_2C0ulLg_AQsxeU";
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const JOURS = ["dim", "lun", "mar", "mer", "jeu", "ven", "sam"];
-const JOURS_LONG = { lun: "Lundi", mar: "Mardi", mer: "Mercredi", jeu: "Jeudi", ven: "Vendredi", sam: "Samedi", dim: "Dimanche" };
+const JLONG = { lun: "Lundi", mar: "Mardi", mer: "Mercredi", jeu: "Jeudi", ven: "Vendredi", sam: "Samedi", dim: "Dimanche" };
+const MOMENTS = [["matin", "Petit-déj"], ["midi", "Déjeuner"], ["soir", "Dîner"], ["collation", "Collation"]];
 const LS = {
   get: (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
   set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
 };
 
+// Base d'aliments (valeurs moyennes pour 100 g). u/ug = portion usuelle.
+const FOODS = [
+  ["Riz blanc (cru)", 350, 7, 78, 0.6], ["Riz blanc (cuit)", 130, 2.7, 28, 0.3],
+  ["Pâtes (crues)", 355, 12.5, 71, 1.5], ["Pâtes (cuites)", 150, 5.5, 30, 0.9],
+  ["Blanc de poulet (cru)", 110, 23, 0, 1.5], ["Blanc de poulet (cuit)", 165, 31, 0, 3.6],
+  ["Bœuf haché 5 % (cru)", 125, 21, 0, 5, "steak", 100], ["Thon au naturel égoutté", 110, 25, 0, 1, "boîte", 112],
+  ["Œuf entier", 140, 12.5, 0.7, 9.5, "œuf", 60], ["Jambon blanc", 110, 20, 1, 3, "tranche", 40],
+  ["Skyr nature", 63, 11, 4, 0.2, "pot", 150], ["Fromage blanc 0 %", 46, 7.5, 4, 0.1],
+  ["Flocons d'avoine", 370, 13, 60, 7], ["Banane", 90, 1.1, 20, 0.3, "banane", 120], ["Pomme", 52, 0.3, 12, 0.2, "pomme", 150],
+  ["Pain complet", 250, 9, 45, 3.5, "tranche", 35], ["Baguette", 270, 9, 55, 1.5, "1/4 baguette", 60],
+  ["Wrap / tortilla blé", 300, 8.5, 50, 7, "wrap", 60], ["Huile d'olive", 900, 0, 0, 100, "c. à soupe", 10],
+  ["Beurre", 740, 0.7, 0.6, 82, "noisette", 10], ["Poivron", 26, 1, 4.5, 0.3, "poivron", 150], ["Carotte", 36, 0.8, 7, 0.2, "carotte", 80],
+  ["Oignon", 40, 1.1, 8, 0.1, "oignon", 100], ["Poêlée de légumes surgelée", 45, 1.5, 6, 1.5],
+  ["Fromage râpé allégé", 280, 30, 0.5, 17], ["Emmental râpé", 380, 28, 0, 29],
+  ["Lentilles (cuites)", 115, 9, 17, 0.5], ["Pommes de terre (cuites)", 80, 2, 17, 0.1],
+  ["Lait demi-écrémé", 46, 3.3, 4.8, 1.6, "verre", 250], ["Whey protéine", 380, 78, 6, 6, "dose", 30],
+  ["Soda zéro", 1, 0, 0, 0, "canette", 330], ["Bière", 43, 0.4, 3.6, 0, "demi", 250],
+  ["Pizza (moyenne)", 260, 11, 30, 10, "part", 120], ["Chips", 540, 6, 50, 34, "paquet", 45], ["Chocolat noir", 560, 8, 35, 42, "carré", 10],
+].map(([n, k, p, gl, l, u, ug]) => ({ n, k, p, gl, l, u, ug }));
+
+const DEFAULT_FAVS = [
+  { id: "f1", nom: "Riz poulet poivrons", items: [["Riz blanc (cru)", 75], ["Blanc de poulet (cru)", 150], ["Poivron", 100], ["Huile d'olive", 5]] },
+  { id: "f2", nom: "Pâtes thon carottes", items: [["Pâtes (crues)", 80], ["Thon au naturel égoutté", 120], ["Carotte", 100]] },
+  { id: "f3", nom: "Skyr avoine banane", items: [["Skyr nature", 150], ["Flocons d'avoine", 50], ["Banane", 120]] },
+  { id: "f4", nom: "Wrap poulet", items: [["Wrap / tortilla blé", 60], ["Blanc de poulet (cuit)", 120], ["Poivron", 60], ["Fromage râpé allégé", 20]] },
+  { id: "f5", nom: "Bœuf riz carottes", items: [["Bœuf haché 5 % (cru)", 150], ["Riz blanc (cru)", 75], ["Carotte", 100]] },
+].map((f) => ({ ...f, items: f.items.map(([n, g]) => ({ ...FOODS.find((x) => x.n === n), g })) }));
+
 let cfg = LS.get("o75_cfg", { owner: "RomanFrt", repo: "ObjectiveSport", branch: "main", token: "" });
 let plan = LS.get("o75_plan", null);
 let log = LS.get("o75_log", { jours: {} });
+let regl = LS.get("o75_regl", null) || { maj: "", rappels: { pesee: "07:00", midi: "13:30", soir: "20:30" }, push: null, favoris: DEFAULT_FAVS };
 let dirty = LS.get("o75_dirty", false);
 let lastSync = LS.get("o75_lastsync", null);
+let view = "today";
 
 // ---------- utilitaires ----------
-const iso = (d) => { const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return z.toISOString().slice(0, 10); };
-const parseDay = (s) => new Date(s + "T12:00:00");
-const toast = (m) => { const t = $("#toast"); t.textContent = m; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 2200); };
-const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-function b64encode(str) { const bytes = new TextEncoder().encode(str); let bin = ""; bytes.forEach((b) => (bin += String.fromCharCode(b))); return btoa(bin); }
-function b64decode(b64) { const bin = atob(b64.replace(/\s/g, "")); const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0)); return new TextDecoder().decode(bytes); }
+const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+const day = (s) => new Date(s + "T12:00:00");
+const today = () => iso(new Date());
+let cur = today();
+const addDays = (s, n) => { const d = day(s); d.setDate(d.getDate() + n); return iso(d); };
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const r0 = (x) => Math.round(x), r1 = (x) => Math.round(x * 10) / 10;
+const fr = (x, d = 1) => Number(x).toLocaleString("fr-FR", { maximumFractionDigits: d, minimumFractionDigits: d === 1 && x % 1 ? 1 : 0 });
+const num = (v) => { if (v === "" || v == null) return null; const n = Number(String(v).replace(",", ".")); return Number.isFinite(n) ? n : null; };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const norm = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+let toastT;
+function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2400); }
+function b64e(str) { const by = new TextEncoder().encode(str); let s = ""; by.forEach((b) => (s += String.fromCharCode(b))); return btoa(s); }
+function b64d(b) { const s = atob(b.replace(/\s/g, "")); return new TextDecoder().decode(Uint8Array.from(s, (c) => c.charCodeAt(0))); }
+const entry = (d) => log.jours[d] || {};
+const sessionOf = (d) => { const e = entry(d); const planned = plan?.semaine?.[JOURS[day(d).getDay()]] || "repos"; return { planned, sid: e.seance || planned }; };
+const nutri = (it) => ({ k: (it.k * it.g) / 100, p: (it.p * it.g) / 100 });
 
-// ---------- GitHub ----------
+// ---------- persistance + synchro ----------
+function save(d, fn) {
+  const e = { ...entry(d) }; fn(e); e.maj = new Date().toISOString();
+  log.jours[d] = e; LS.set("o75_log", log);
+  dirty = true; LS.set("o75_dirty", true); dot("wait"); queueSync();
+}
+function saveRegl(fn) { fn(regl); regl.maj = new Date().toISOString(); LS.set("o75_regl", regl); dirty = true; LS.set("o75_dirty", true); dot("wait"); queueSync(); }
+let qT; function queueSync() { clearTimeout(qT); qT = setTimeout(sync, 1200); }
 const ready = () => cfg.owner && cfg.repo && cfg.token;
-async function gh(path, opts = {}) {
-  const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${path}`;
-  const r = await fetch(opts.method === "PUT" ? url : `${url}?ref=${encodeURIComponent(cfg.branch || "main")}&t=${Date.now()}`, {
-    method: opts.method || "GET",
+async function gh(path, opt = {}) {
+  const base = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${path}`;
+  const r = await fetch(opt.put ? base : `${base}?ref=${encodeURIComponent(cfg.branch || "main")}&t=${Date.now()}`, {
+    method: opt.put ? "PUT" : "GET", cache: "no-store",
     headers: { Authorization: `Bearer ${cfg.token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
-    body: opts.body ? JSON.stringify(opts.body) : undefined,
-    cache: "no-store",
+    body: opt.put ? JSON.stringify(opt.put) : undefined,
   });
-  if (r.status === 404 && opts.allow404) return null;
-  if (!r.ok) throw new Error(`GitHub ${r.status} sur ${path}`);
+  if (r.status === 404 && !opt.put) return null;
+  if (!r.ok) { const e = new Error(`GitHub ${r.status}`); e.status = r.status; throw e; }
   return r.json();
 }
-async function getJson(path, allow404) {
-  const r = await gh(path, { allow404 });
-  if (!r) return { data: null, sha: undefined };
-  return { data: JSON.parse(b64decode(r.content)), sha: r.sha };
-}
-// Fusion jour par jour : l'entrée la plus récemment modifiée gagne.
+async function getJ(path) { const r = await gh(path); return r ? { data: JSON.parse(b64d(r.content)), sha: r.sha } : { data: null, sha: undefined }; }
+const putJ = (path, data, sha, msg) => gh(path, { put: { message: msg, content: b64e(JSON.stringify(data, null, 2) + "\n"), sha, branch: cfg.branch || "main" } });
 function mergeLogs(a, b) {
   const out = { jours: { ...(a?.jours || {}) } };
-  for (const [d, e] of Object.entries(b?.jours || {})) {
-    const cur = out.jours[d];
-    if (!cur || (e.maj || "") > (cur.maj || "")) out.jours[d] = e;
-  }
+  for (const [d, e] of Object.entries(b?.jours || {})) { const c = out.jours[d]; if (!c || (e.maj || "") > (c.maj || "")) out.jours[d] = e; }
   return out;
 }
 let syncing = false;
-async function sync() {
-  if (!ready()) { setSync("non configuré"); return; }
-  if (syncing) return;
-  syncing = true; setSync("sync…");
+function dot(s) { $("#sync-dot").className = "dot " + (s || ""); }
+async function sync(retry = 0) {
+  if (!ready()) { dot("err"); return; }
+  if (syncing) return queueSync();
+  syncing = true; dot("wait");
   try {
-    const p = await getJson("data/plan.json");
-    if (p.data) { plan = p.data; LS.set("o75_plan", plan); }
-    const remote = await getJson("data/log.json", true);
-    const merged = mergeLogs(remote.data || { jours: {} }, log);
-    const changed = JSON.stringify(merged) !== JSON.stringify(remote.data || { jours: {} });
-    if (changed) {
-      await gh("data/log.json", { method: "PUT", body: {
-        message: `log: check-in ${iso(new Date())}`,
-        content: b64encode(JSON.stringify(merged, null, 2) + "\n"),
-        sha: remote.sha, branch: cfg.branch || "main",
-      }});
-    }
+    const p = await getJ("data/plan.json"); if (p.data) { plan = p.data; LS.set("o75_plan", plan); }
+    const rl = await getJ("data/log.json");
+    const merged = mergeLogs(rl.data || { jours: {} }, log);
+    if (JSON.stringify(merged) !== JSON.stringify(rl.data)) await putJ("data/log.json", merged, rl.sha, `log: ${today()}`);
     log = merged; LS.set("o75_log", log);
+    const rr = await getJ("data/reglages.json");
+    if (!rr.data || (regl.maj || "") > (rr.data.maj || "")) { if (regl.maj || !rr.data) await putJ("data/reglages.json", regl, rr.sha, "reglages: maj"); }
+    else { regl = rr.data; LS.set("o75_regl", regl); }
     dirty = false; LS.set("o75_dirty", false);
     lastSync = new Date().toISOString(); LS.set("o75_lastsync", lastSync);
-    setSync("✓ synchro");
-    renderAll();
+    dot("ok"); render();
   } catch (e) {
     console.error(e);
-    setSync(navigator.onLine ? "⚠ erreur" : "hors ligne");
-    toast(e.message.includes("401") ? "Token invalide ou expiré" : e.message.includes("409") ? "Conflit, nouvel essai…" : "Sync échouée, données gardées sur le téléphone");
-    if (e.message.includes("409")) setTimeout(() => { syncing = false; sync(); }, 800);
+    if (e.status === 409 && retry < 2) { syncing = false; return setTimeout(() => sync(retry + 1), 700); }
+    dot(navigator.onLine ? "err" : "wait");
+    if (e.status === 401 || e.status === 403) toast("Token refusé : vérifie-le dans Réglages");
+    else if (navigator.onLine) toast("Synchro impossible, tes données restent sur le téléphone");
   } finally { syncing = false; }
 }
-function setSync(t) { const el = $("#sync"); el.textContent = dirty && t.startsWith("✓") ? "● à envoyer" : t;
-  el.className = "badge " + (t.startsWith("✓") ? "ok" : t.startsWith("⚠") ? "ko" : ""); }
 
-// ---------- formulaire du jour ----------
-const form = { fait: null, ressenti: null, nutrition: null };
-function seg(id, key) {
-  $(id).addEventListener("click", (e) => {
-    const b = e.target.closest("button"); if (!b) return;
-    form[key] = form[key] === b.dataset.v ? null : b.dataset.v;
-    paintSeg(id, form[key]);
-  });
+// ---------- en-tête ----------
+function renderTop() {
+  const d = day(cur), t = today();
+  const lbl = cur === t ? "Aujourd'hui" : cur === addDays(t, -1) ? "Hier" : d.toLocaleDateString("fr-FR", { weekday: "long" });
+  $("#d-title").innerHTML = `${esc(lbl.charAt(0).toUpperCase() + lbl.slice(1))}<small>${d.toLocaleDateString("fr-FR", { weekday: cur === t ? "long" : undefined, day: "numeric", month: "long" })}</small>`;
+  $("#d-next").disabled = cur >= t;
+  $("#top").classList.toggle("hide", view === "set" || view === "week");
 }
-function paintSeg(id, v) { document.querySelectorAll(`${id} button`).forEach((b) => b.classList.toggle("on", b.dataset.v === String(v))); }
-seg("#f-fait", "fait"); seg("#f-ressenti", "ressenti"); seg("#f-nutri", "nutrition");
+$("#d-prev").onclick = () => { cur = addDays(cur, -1); render(); };
+$("#d-next").onclick = () => { if (cur < today()) { cur = addDays(cur, 1); render(); } };
 
-function lastLoads() {
-  const res = {};
-  Object.keys(log.jours).sort().forEach((d) => Object.assign(res, log.jours[d].charges || {}));
-  return res;
-}
-function renderSessionFields(sid, entry) {
-  const s = plan?.seances?.[sid];
-  $("#f-course").classList.toggle("hide", s?.type !== "course");
-  $("#f-salle").classList.toggle("hide", s?.type !== "salle");
-  let det = "";
-  if (s?.type === "course") det = `<b>${s.km} km</b> — ${esc(s.details || "")}`;
-  else if (s?.type === "salle") det = `${s.duree_min || 45} min${s.optionnel ? " · optionnelle" : ""}${s.note ? " — " + esc(s.note) : ""}`;
-  else if (s) det = esc(s.details || "");
-  $("#f-details").innerHTML = det;
-  if (s?.type === "salle") {
-    const last = lastLoads();
-    $("#f-ex").innerHTML = s.exercices.map((x, i) => `
-      <div class="ex"><div><b>${esc(x.nom)}</b><div class="mut">${x.series} × ${esc(x.reps)} · repos ${x.repos_s || 90}s</div></div>
-      <input type="number" inputmode="decimal" step="0.5" data-ex="${esc(x.nom)}" placeholder="${last[x.nom] ?? "kg"}"
-        value="${entry?.charges?.[x.nom] ?? ""}"></div>`).join("");
-  }
-}
-function loadDay(date) {
-  const e = log.jours[date] || {};
-  const dow = JOURS[parseDay(date).getDay()];
-  const planned = plan?.semaine?.[dow] || "repos";
-  const sid = e.seance || planned;
-  const opts = Object.entries(plan?.seances || {}).map(([k, v]) =>
-    `<option value="${k}" ${k === sid ? "selected" : ""}>${esc(v.nom)}${k === planned ? " (prévu)" : ""}</option>`).join("");
-  $("#f-seance").innerHTML = opts;
-  $("#f-poids").value = e.poids ?? "";
-  $("#f-km").value = e.km ?? "";
-  $("#f-duree").value = e.duree_min ?? "";
-  $("#f-note").value = e.note ?? "";
-  form.fait = e.fait === undefined ? null : String(e.fait);
-  form.ressenti = e.ressenti == null ? null : String(e.ressenti);
-  form.nutrition = e.nutrition ?? null;
-  paintSeg("#f-fait", form.fait); paintSeg("#f-ressenti", form.ressenti); paintSeg("#f-nutri", form.nutrition);
-  renderSessionFields(sid, e);
-  const d = parseDay(date);
-  $("#t-title").textContent = date === iso(new Date()) ? "Aujourd'hui" :
-    d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
-}
-$("#f-date").addEventListener("change", (e) => loadDay(e.target.value));
-$("#f-seance").addEventListener("change", (e) => renderSessionFields(e.target.value, log.jours[$("#f-date").value]));
-$("#f-save").addEventListener("click", () => {
-  const date = $("#f-date").value;
-  const sid = $("#f-seance").value;
-  const num = (v) => (v === "" || v == null ? null : Number(String(v).replace(",", ".")));
-  const entry = { seance: sid, maj: new Date().toISOString() };
-  const poids = num($("#f-poids").value);
-  if (poids != null) {
-    if (poids < 40 || poids > 200) { toast("Poids incohérent"); return; }
-    entry.poids = poids;
-  }
-  if (form.fait != null) entry.fait = form.fait === "partiel" ? "partiel" : form.fait === "true";
-  if (form.ressenti) entry.ressenti = Number(form.ressenti);
-  if (form.nutrition) entry.nutrition = form.nutrition;
-  const type = plan?.seances?.[sid]?.type;
-  if (type === "course") { const km = num($("#f-km").value), du = num($("#f-duree").value); if (km != null) entry.km = km; if (du != null) entry.duree_min = du; }
-  if (type === "salle") {
-    const ch = {};
-    document.querySelectorAll("#f-ex input").forEach((i) => { const v = num(i.value); if (v != null) ch[i.dataset.ex] = v; });
-    if (Object.keys(ch).length) entry.charges = ch;
-  }
-  const note = $("#f-note").value.trim(); if (note) entry.note = note;
-  log.jours[date] = entry; LS.set("o75_log", log);
-  dirty = true; LS.set("o75_dirty", true);
-  toast("Enregistré"); setSync("● à envoyer");
-  renderAll(); sync();
-});
+// ---------- Aujourd'hui ----------
+function renderToday() {
+  const el = $("#v-today");
+  if (!plan) { el.innerHTML = `<div class="box coach"><p>${ready() ? "Chargement du plan…" : "Connecte ton dépôt dans Réglages pour charger ton plan."}</p></div>`; return; }
+  const e = entry(cur), { planned, sid } = sessionOf(cur), s = plan.seances[sid] || { nom: sid, type: "repos" };
+  const strava = plan.strava?.[cur];
+  const opts = Object.entries(plan.seances).map(([k, v]) => `<option value="${k}" ${k === sid ? "selected" : ""}>${esc(v.nom)}${k === planned ? " · prévu" : ""}</option>`).join("");
+  const blaze = s.type === "course" ? "" : s.type === "salle" ? "y" : "g";
+  let body = "";
+  if (s.type === "course") {
+    body = `<div class="sub">${esc(s.details || "")}</div>` + (strava
+      ? `<div class="kv"><div><b>${fr(strava.km, 1)} km</b><span>Strava</span></div>${strava.duree_min ? `<div><b>${r0(strava.duree_min)} min</b><span>durée</span></div>` : ""}${strava.allure ? `<div><b>${esc(strava.allure.replace(" /km", ""))}</b><span>/km</span></div>` : ""}</div>`
+      : `<div class="kv"><div><b>${s.km} km</b><span>prévus</span></div></div>`);
+  } else if (s.type === "salle") body = `<div class="sub">${s.exercices.length} exercices · ${s.duree_min || 45} min${s.optionnel ? " · à sauter en premier si la semaine est chargée" : ""}</div>`;
+  else body = `<div class="sub">${esc(s.details || "Récupère. Tes autres activités comptent aussi.")}</div>`;
 
-// ---------- semaine ----------
-function renderWeek() {
-  const now = new Date(); const monday = new Date(now); monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
-  const today = iso(now);
-  $("#w-list").innerHTML = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"].map((k, i) => {
-    const d = new Date(monday); d.setDate(monday.getDate() + i); const ds = iso(d);
-    const sid = plan?.semaine?.[k] || "repos"; const s = plan?.seances?.[sid] || { nom: sid };
-    const e = log.jours[ds];
-    let b = "";
-    if (e?.fait === true) b = `<span class="badge ok">fait</span>`;
-    else if (e?.fait === "partiel") b = `<span class="badge">partiel</span>`;
-    else if (e?.fait === false) b = `<span class="badge ko">raté</span>`;
-    else if (ds < today && s.type !== "repos") b = `<span class="badge ko">?</span>`;
-    const extra = s.type === "course" ? ` · ${s.km} km` : s.optionnel ? " · optionnelle" : "";
-    return `<div class="card day ${ds === today ? "today" : ""}" data-d="${ds}">
-      <div><div class="mut">${JOURS_LONG[k]} ${d.getDate()}</div><div>${esc(s.nom)}${extra}</div></div>${b}</div>`;
-  }).join("");
-  document.querySelectorAll("#w-list .day").forEach((el) => el.addEventListener("click", () => {
-    $("#f-date").value = el.dataset.d; loadDay(el.dataset.d); show("today");
+  const done = e.fait === true;
+  const weighed = typeof e.poids === "number";
+  el.innerHTML = `
+    ${plan.coach && cur === today() ? `<div class="box coach"><p>${esc(plan.coach)}</p></div>` : ""}
+    ${!weighed && cur === today() && new Date().getHours() < 12 ? `<div class="box"><h3>Pesée du matin</h3>
+      <div class="weigh"><input id="t-poids" type="text" inputmode="decimal" autocomplete="off" step="0.1" placeholder="${esc(lastWeight() ?? "83,0")}" class="grow" aria-label="Poids en kg">
+      <button class="btn ink" id="t-poids-ok">Enregistrer</button></div></div>` : ""}
+    <div class="plate"><div class="blaze ${blaze}"><i></i><i></i></div>
+      <select id="t-seance" aria-label="Changer de séance">${opts}</select>
+      <h2>${esc(s.nom)}</h2>${body}</div>
+    ${s.type !== "repos" ? `<button class="go ${done ? "done" : ""}" id="t-valid">${done ? "Séance validée ✓" : "Valider la séance"}</button>
+      ${done ? `<div style="text-align:center"><button class="quiet" id="t-undo">Annuler la validation</button></div>` : ""}` : ""}
+    ${s.type === "salle" ? `<div class="box" style="margin-top:14px"><h3>Charges</h3>
+      <div class="mut" style="margin:-4px 0 6px">La valeur grisée est ta charge de la dernière fois.</div>
+      ${s.exercices.map((x) => `<div class="ex"><div><b>${esc(x.nom)}</b><div class="mut">${x.series} × ${esc(x.reps)} · repos ${x.repos_s || 90} s</div></div>
+        <div class="unit"><input type="text" inputmode="decimal" autocomplete="off" step="0.5" data-ex="${esc(x.nom)}" placeholder="${esc(lastLoad(x.nom, cur) ?? "")}" value="${e.charges?.[x.nom] ?? ""}" aria-label="Charge ${esc(x.nom)}"></div></div>`).join("")}
+    </div>` : ""}
+    <div class="box" style="margin-top:14px"><h3>Note</h3>
+      <textarea id="t-note" placeholder="Douleur, blessure, fatigue, séance modifiée…">${esc(e.note || "")}</textarea>
+      <div class="mut" style="margin-top:6px">Le coach la lit lors de la vérification du soir.</div></div>`;
+
+  $("#t-seance").onchange = (ev) => { save(cur, (x) => { x.seance = ev.target.value; delete x.fait; }); render(); };
+  $("#t-valid")?.addEventListener("click", () => { save(cur, (x) => { x.fait = true; x.seance = sid; }); toast("Séance validée"); render(); });
+  $("#t-undo")?.addEventListener("click", () => { save(cur, (x) => { delete x.fait; }); render(); });
+  $$("#v-today [data-ex]").forEach((i) => i.addEventListener("change", () => save(cur, (x) => {
+    const v = num(i.value); x.charges = { ...(x.charges || {}) }; if (v == null) delete x.charges[i.dataset.ex]; else x.charges[i.dataset.ex] = v;
+  })));
+  $("#t-note").addEventListener("change", (ev) => { save(cur, (x) => { const v = ev.target.value.trim(); if (v) x.note = v; else delete x.note; }); toast("Note enregistrée"); });
+  $("#t-poids-ok")?.addEventListener("click", () => savePoids($("#t-poids").value));
+}
+function lastLoad(name, before) {
+  return Object.keys(log.jours).filter((d) => d < before).sort().reverse().map((d) => log.jours[d].charges?.[name]).find((v) => v != null);
+}
+function lastWeight() { const w = weights(); return w.length ? fr(w.at(-1).kg, 1) : null; }
+function savePoids(v) {
+  const kg = num(v);
+  if (kg == null || kg < 40 || kg > 200) return toast("Entre un poids entre 40 et 200 kg");
+  save(cur, (x) => { x.poids = r1(kg); }); toast(`Pesée enregistrée : ${fr(kg, 1)} kg`); render();
+}
+
+// ---------- Repas ----------
+let moment = null;
+const defMoment = () => { const h = new Date().getHours(); return h < 11 ? "matin" : h < 15 ? "midi" : h < 18 ? "collation" : "soir"; };
+function renderRepas() {
+  const e = entry(cur), rep = e.repas || [], n = plan?.nutrition || { kcal: 2300, proteines_g: 155 };
+  const tk = rep.reduce((s, it) => s + nutri(it).k, 0), tp = rep.reduce((s, it) => s + nutri(it).p, 0);
+  const pk = Math.min(100, (tk / n.kcal) * 100), pp = Math.min(100, (tp / n.proteines_g) * 100);
+  $("#v-repas").innerHTML = `
+    <div class="box">
+      <div class="tot"><div><span class="big">${fr(r0(tk), 0)}</span> <span class="mut">/ ${n.kcal} kcal</span></div>
+        <span class="mut">${tk > n.kcal ? `+${r0(tk - n.kcal)} kcal` : `reste ${r0(n.kcal - tk)}`}</span></div>
+      <div class="bar ${tk > n.kcal ? "over" : ""}"><i style="width:${pk}%"></i></div>
+      <div class="tot" style="margin-top:10px"><div><b>${r0(tp)} g</b> <span class="mut">/ ${n.proteines_g} g de protéines</span></div>
+        <span class="mut">${tp >= n.proteines_g ? "objectif atteint" : `manque ${r0(n.proteines_g - tp)} g`}</span></div>
+      <div class="bar"><i style="width:${pp}%;background:var(--moss)"></i></div>
+    </div>
+    ${MOMENTS.map(([m, lbl]) => {
+      const its = rep.filter((it) => it.m === m), k = its.reduce((s, it) => s + nutri(it).k, 0);
+      return `<div class="box meal"><h3>${lbl}<span>${its.length ? r0(k) + " kcal" : ""}</span></h3>
+        ${its.map((it) => `<div class="item"><div class="grow"><div>${esc(it.n)}</div><div>${r0(it.g)} g · ${r0(nutri(it).p)} g prot.</div></div>
+          <span class="k">${r0(nutri(it).k)}</span><button class="x" data-del="${it.id}" aria-label="Supprimer ${esc(it.n)}">×</button></div>`).join("")}
+        <div class="acts"><button class="btn" data-add="${m}">＋ Ajouter</button>${its.length ? `<button class="btn" data-fav="${m}">☆ En favori</button>` : ""}</div></div>`;
+    }).join("")}`;
+  $$("#v-repas [data-add]").forEach((b) => (b.onclick = () => openAdd(b.dataset.add)));
+  $$("#v-repas [data-fav]").forEach((b) => (b.onclick = () => openSaveFav(b.dataset.fav)));
+  $$("#v-repas [data-del]").forEach((b) => (b.onclick = () => {
+    const it = rep.find((x) => x.id === b.dataset.del);
+    save(cur, (x) => { x.repas = (x.repas || []).filter((y) => y.id !== b.dataset.del); }); render(); toast(`${it?.n ?? "Aliment"} supprimé`);
   }));
-  const n = plan?.nutrition;
-  $("#w-nutri").innerHTML = n ? `<div><b>${n.kcal} kcal</b> · <b>${n.proteines_g} g</b> de protéines / jour</div>
-    <ul class="rules">${(n.regles || []).map((r) => `<li>${esc(r)}</li>`).join("")}</ul>` : "";
+}
+function addItems(items, m) {
+  save(cur, (x) => { x.repas = [...(x.repas || []), ...items.map((it) => ({ id: uid(), m, n: it.n, g: it.g, k: it.k, p: it.p, gl: it.gl ?? 0, l: it.l ?? 0 }))]; });
 }
 
-// ---------- poids ----------
+// --- feuille d'ajout ---
+let sheetMode = "favoris", scanStream = null, scanLoop = null;
+function openSheet(html) { $("#sheet-body").innerHTML = html; $("#veil").classList.add("on"); $("#sheet").classList.add("on"); }
+function closeSheet() { stopScan(); $("#veil").classList.remove("on"); $("#sheet").classList.remove("on"); }
+$("#veil").onclick = closeSheet;
+function openAdd(m) { moment = m; sheetMode = sheetMode || "favoris"; drawAdd(); }
+function drawAdd() {
+  const lbl = MOMENTS.find(([k]) => k === moment)[1];
+  openSheet(`<div class="row" style="margin-bottom:10px"><h3 class="grow" style="margin:0;font:700 26px var(--cond)">Ajouter · ${lbl}</h3><button class="btn sm" id="sh-close">Fermer</button></div>
+    <div class="seg">${[["favoris", "Favoris"], ["chercher", "Chercher"], ["scanner", "Scanner"]].map(([k, l]) => `<button data-mode="${k}" class="${sheetMode === k ? "on" : ""}">${l}</button>`).join("")}</div>
+    <div id="sh-content"></div>`);
+  $("#sh-close").onclick = closeSheet;
+  $$("#sheet [data-mode]").forEach((b) => (b.onclick = () => { stopScan(); sheetMode = b.dataset.mode; drawAdd(); }));
+  if (sheetMode === "favoris") drawFavs(); else if (sheetMode === "chercher") drawSearch(); else drawScan();
+}
+function drawFavs() {
+  const c = $("#sh-content");
+  if (!regl.favoris?.length) { c.innerHTML = `<p class="mut">Pas encore de favori. Ajoute des aliments à un repas, puis « En favori ».</p>`; return; }
+  c.innerHTML = regl.favoris.map((f) => {
+    const k = f.items.reduce((s, it) => s + nutri(it).k, 0), p = f.items.reduce((s, it) => s + nutri(it).p, 0);
+    return `<div class="row res"><button class="grow" data-usefav="${f.id}" style="all:unset;flex:1;cursor:pointer">
+      <div style="font-weight:600">${esc(f.nom)}</div><div class="mut">${r0(k)} kcal · ${r0(p)} g prot. · ${f.items.map((i) => esc(i.n.replace(/ \(.+\)/, ""))).join(", ")}</div></button>
+      <button class="x" data-delfav="${f.id}" aria-label="Supprimer le favori ${esc(f.nom)}">×</button></div>`;
+  }).join("");
+  $$("#sheet [data-usefav]").forEach((b) => (b.onclick = () => {
+    const f = regl.favoris.find((x) => x.id === b.dataset.usefav); addItems(f.items, moment); closeSheet(); render();
+    toast(`${f.nom} ajouté (${r0(f.items.reduce((s, it) => s + nutri(it).k, 0))} kcal)`);
+  }));
+  $$("#sheet [data-delfav]").forEach((b) => (b.onclick = () => {
+    const f = regl.favoris.find((x) => x.id === b.dataset.delfav);
+    saveRegl((r) => { r.favoris = r.favoris.filter((x) => x.id !== f.id); }); drawFavs(); toast(`Favori « ${f.nom} » supprimé`);
+  }));
+}
+function drawSearch(q = "") {
+  const c = $("#sh-content");
+  c.innerHTML = `<input type="search" id="sh-q" placeholder="riz, poulet, skyr…" value="${esc(q)}" autocomplete="off" enterkeyhint="search"><div id="sh-res" style="margin-top:6px"></div>`;
+  const inp = $("#sh-q"); inp.focus();
+  const show = () => {
+    const t = norm(inp.value.trim()).split(/\s+/).filter(Boolean);
+    const loc = t.length ? FOODS.filter((f) => t.every((w) => norm(f.n).includes(w))) : FOODS.slice(0, 12);
+    $("#sh-res").innerHTML = loc.map((f, i) => resRow(f, "l" + i)).join("") +
+      (inp.value.trim().length >= 3 ? `<button class="btn" id="sh-off" style="width:100%;margin-top:10px">Chercher « ${esc(inp.value.trim())} » dans Open Food Facts</button>` : "");
+    bindRes(loc, "l");
+    $("#sh-off")?.addEventListener("click", () => searchOFF(inp.value.trim()));
+  };
+  inp.oninput = show; show();
+}
+function resRow(f, key) {
+  return `<button class="res" data-pick="${key}"><div class="grow"><div style="font-weight:600">${esc(f.n)}</div>
+    <div class="mut">${r0(f.k)} kcal · ${r1(f.p)} g prot. pour 100 g${f.u ? ` · 1 ${esc(f.u)} ≈ ${f.ug} g` : ""}</div></div></button>`;
+}
+function bindRes(list, prefix) { $$("#sheet [data-pick]").forEach((b) => { if (b.dataset.pick.startsWith(prefix)) b.onclick = () => drawQty(list[+b.dataset.pick.slice(prefix.length)]); }); }
+const offFood = (p) => {
+  const nu = p.nutriments || {}; let k = nu["energy-kcal_100g"]; if (k == null && nu.energy_100g != null) k = nu.energy_100g / 4.184;
+  if (k == null) return null;
+  const brand = (p.brands || "").split(",")[0].trim();
+  return { n: (p.product_name || p.generic_name || "Produit sans nom") + (brand ? ` – ${brand}` : ""), k: +k, p: +(nu.proteins_100g || 0), gl: +(nu.carbohydrates_100g || 0), l: +(nu.fat_100g || 0),
+    u: p.serving_quantity ? "portion" : undefined, ug: p.serving_quantity ? Math.round(+p.serving_quantity) : undefined };
+};
+async function searchOFF(q) {
+  const box = $("#sh-res"); box.innerHTML = `<p class="mut">Recherche en cours…</p>`;
+  try {
+    const r = await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=20&lc=fr&fields=code,product_name,generic_name,brands,nutriments,serving_quantity`);
+    const j = await r.json(); const list = (j.products || []).map(offFood).filter(Boolean);
+    box.innerHTML = list.length ? list.map((f, i) => resRow(f, "o" + i)).join("") : `<p class="mut">Aucun produit trouvé. Essaie avec la marque, ou scanne le code-barres.</p>`;
+    bindRes(list, "o");
+  } catch { box.innerHTML = `<p class="mut">Open Food Facts ne répond pas. Vérifie ta connexion ou utilise un aliment de la liste.</p>`; }
+}
+async function drawScan() {
+  const c = $("#sh-content");
+  c.innerHTML = `<div class="cam"><video id="sh-vid" playsinline muted></video></div>
+    <p class="mut" id="sh-scanmsg">Place le code-barres dans le cadre.</p>
+    <div class="row"><input type="text" inputmode="numeric" id="sh-code" placeholder="ou tape le code-barres" class="grow"><button class="btn ink" id="sh-codeok">OK</button></div>`;
+  $("#sh-codeok").onclick = () => lookup($("#sh-code").value.trim());
+  if (!("BarcodeDetector" in window)) { $("#sh-scanmsg").textContent = "Ce navigateur ne sait pas lire les codes-barres. Tape le code à la main."; $(".cam").classList.add("hide"); return; }
+  try {
+    const det = new BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e"] });
+    scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+    const v = $("#sh-vid"); v.srcObject = scanStream; await v.play();
+    scanLoop = setInterval(async () => {
+      try { const codes = await det.detect(v); if (codes.length) { const code = codes[0].rawValue; stopScan(); if (navigator.vibrate) navigator.vibrate(60); lookup(code); } } catch {}
+    }, 300);
+  } catch { $("#sh-scanmsg").textContent = "Accès à la caméra refusé. Autorise-le dans Chrome ou tape le code à la main."; }
+}
+function stopScan() { clearInterval(scanLoop); scanLoop = null; scanStream?.getTracks().forEach((t) => t.stop()); scanStream = null; }
+async function lookup(code) {
+  if (!/^\d{6,14}$/.test(code)) return toast("Code-barres invalide");
+  const c = $("#sh-content"); c.innerHTML = `<p class="mut">Recherche du produit ${esc(code)}…</p>`;
+  try {
+    const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}?fields=product_name,generic_name,brands,nutriments,serving_quantity`);
+    const j = await r.json(); const f = j.status === 1 ? offFood(j.product) : null;
+    if (f) drawQty(f);
+    else c.innerHTML = `<p>Produit ${esc(code)} introuvable ou sans calories dans Open Food Facts.</p><button class="btn" id="sh-again" style="width:100%">Scanner un autre produit</button>`;
+    $("#sh-again")?.addEventListener("click", drawScan);
+  } catch { c.innerHTML = `<p class="mut">Open Food Facts ne répond pas. Réessaie quand tu as du réseau.</p>`; }
+}
+function drawQty(f) {
+  stopScan();
+  const c = $("#sh-content"); let g = f.ug || 100;
+  const chips = [...(f.ug ? [[f.ug, `1 ${f.u}`], [f.ug * 2, `2 ${f.u}${f.u.endsWith("s") ? "" : "s"}`]] : []), [50, "50 g"], [100, "100 g"], [150, "150 g"], [200, "200 g"]];
+  c.innerHTML = `<div style="font:700 24px/1.1 var(--cond)">${esc(f.n)}</div>
+    <div class="mut">${r0(f.k)} kcal · ${r1(f.p)} g prot. · ${r1(f.gl)} g gluc. · ${r1(f.l)} g lip. pour 100 g</div>
+    <div class="chips">${chips.map(([v, l]) => `<button data-g="${v}">${esc(l)}</button>`).join("")}</div>
+    <label class="l" for="sh-g">Quantité (g)</label><input type="text" inputmode="decimal" autocomplete="off" id="sh-g" value="${g}">
+    <div class="calc"><div><b id="sh-k"></b><span>kcal</span></div><div><b id="sh-p"></b><span>g de protéines</span></div></div>
+    <button class="go" id="sh-add">Ajouter</button>`;
+  const upd = () => { g = num($("#sh-g").value) || 0; $("#sh-k").textContent = r0((f.k * g) / 100); $("#sh-p").textContent = r0((f.p * g) / 100);
+    $$("#sheet [data-g]").forEach((b) => b.classList.toggle("on", +b.dataset.g === g)); };
+  $$("#sheet [data-g]").forEach((b) => (b.onclick = () => { $("#sh-g").value = b.dataset.g; upd(); }));
+  $("#sh-g").oninput = upd; upd();
+  $("#sh-add").onclick = () => { if (!g) return toast("Indique une quantité"); addItems([{ ...f, g }], moment); closeSheet(); render(); toast(`${f.n} ajouté`); };
+}
+function openSaveFav(m) {
+  const its = (entry(cur).repas || []).filter((it) => it.m === m); const lbl = MOMENTS.find(([k]) => k === m)[1];
+  openSheet(`<h3 style="margin:0 0 4px;font:700 26px var(--cond)">Enregistrer en favori</h3>
+    <p class="mut" style="margin:0 0 10px">${its.map((i) => esc(i.n)).join(", ")}</p>
+    <label class="l" for="sh-fn">Nom du favori</label><input type="text" id="sh-fn" value="${esc(lbl)} du ${day(cur).toLocaleDateString("fr-FR", { day: "numeric", month: "numeric" })}">
+    <button class="go" id="sh-fok" style="margin-top:14px">Enregistrer le favori</button>`);
+  $("#sh-fn").select();
+  $("#sh-fok").onclick = () => {
+    const nom = $("#sh-fn").value.trim(); if (!nom) return toast("Donne un nom au favori");
+    saveRegl((r) => { r.favoris = [...(r.favoris || []), { id: uid(), nom, items: its.map(({ n, g, k, p, gl, l }) => ({ n, g, k, p, gl, l })) }]; });
+    closeSheet(); toast(`Favori « ${nom} » enregistré`);
+  };
+}
+
+// ---------- Semaine ----------
+function renderWeek() {
+  const t = today(), mon = addDays(t, -((day(t).getDay() + 6) % 7));
+  const rows = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"].map((k, i) => {
+    const d = addDays(mon, i), e = entry(d), sid = e.seance || plan?.semaine?.[k] || "repos", s = plan?.seances?.[sid] || { nom: sid, type: "repos" };
+    const st = plan?.strava?.[d];
+    let tag = "";
+    if (s.type !== "repos") tag = e.fait === true ? `<span class="tag ok">fait</span>` : d < t ? `<span class="tag ko">non validé</span>` : s.optionnel ? `<span class="tag">optionnel</span>` : "";
+    const kcal = (e.repas || []).reduce((a, it) => a + nutri(it).k, 0);
+    const extra = [s.type === "course" ? (st ? `${fr(st.km, 1)} km sur Strava` : `${s.km} km prévus`) : "", kcal ? `${r0(kcal)} kcal` : "", typeof e.poids === "number" ? `${fr(e.poids, 1)} kg` : ""].filter(Boolean).join(" · ");
+    return `<div class="day ${d === t ? "today" : ""}" data-d="${d}"><div class="d">${day(d).getDate()}<small>${JLONG[k].slice(0, 3)}</small></div>
+      <div class="grow"><div style="font-weight:600">${esc(s.nom)}</div>${extra ? `<div class="mut">${extra}</div>` : ""}</div>${tag}</div>`;
+  }).join("");
+  const n = plan?.nutrition;
+  $("#v-week").innerHTML = `<header class="top"><h1>Semaine<small>du ${day(mon).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}</small></h1><span class="dot ${$("#sync-dot").className.replace("dot", "")}"></span></header>
+    <div class="box">${rows}</div>
+    ${n ? `<div class="box"><h3>Alimentation</h3><div><b>${n.kcal} kcal</b> et <b>${n.proteines_g} g</b> de protéines par jour</div>
+      <ul class="rules">${(n.regles || []).map((r) => `<li>${esc(r)}</li>`).join("")}</ul></div>` : ""}`;
+  $$("#v-week .day").forEach((el) => (el.onclick = () => { cur = el.dataset.d; show("today"); }));
+}
+
+// ---------- Poids ----------
 function weights() { return Object.entries(log.jours).filter(([, e]) => typeof e.poids === "number").map(([d, e]) => ({ d, kg: e.poids })).sort((a, b) => a.d.localeCompare(b.d)); }
-function avgAround(ws, endDate, days) {
-  const end = parseDay(endDate).getTime(), start = end - (days - 1) * 864e5;
-  const sel = ws.filter((w) => { const t = parseDay(w.d).getTime(); return t >= start && t <= end; });
-  return sel.length ? sel.reduce((s, w) => s + w.kg, 0) / sel.length : null;
+function avgAt(ws, end, n = 7) {
+  const t1 = day(end).getTime(), t0 = t1 - (n - 1) * 864e5;
+  const s = ws.filter((w) => { const t = day(w.d).getTime(); return t >= t0 && t <= t1; });
+  return s.length ? s.reduce((a, w) => a + w.kg, 0) / s.length : null;
 }
 function renderPoids() {
-  const ws = weights(); const o = plan?.objectif || {};
-  const today = iso(new Date());
-  const a7 = avgAround(ws, today, 7);
-  const prev = avgAround(ws, iso(new Date(Date.now() - 14 * 864e5)), 7);
-  const ref = a7 ?? ws.at(-1)?.kg;
-  $("#p-avg").textContent = a7 ? a7.toFixed(1) : "—";
-  $("#p-lost").textContent = ref && o.depart_kg ? (o.depart_kg - ref).toFixed(1) + " kg" : "—";
-  const rate = a7 && prev ? (prev - a7) / 2 : null;
-  $("#p-rate").textContent = rate != null ? (rate >= 0 ? "-" : "+") + Math.abs(rate).toFixed(2) + "/sem" : "—";
-  $("#p-left").textContent = ref && o.cible_kg ? Math.max(0, ref - o.cible_kg).toFixed(1) + " kg" : "—";
-  let proj = "Pèse-toi chaque matin : la tendance compte, pas le chiffre du jour.";
-  if (rate && rate > 0.05 && ref) {
-    const wk = (ref - o.cible_kg) / rate; const d = new Date(Date.now() + wk * 7 * 864e5);
-    proj = `À ce rythme, ${o.cible_kg} kg vers le <b>${d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}</b> (cible : ${parseDay(o.cible_date).toLocaleDateString("fr-FR")}).`;
-    if (rate > 1) proj += " ⚠ Plus de 1 kg/semaine : risque de perte musculaire.";
-  } else if (rate != null && rate <= 0.05) proj = "Pas de baisse sur 14 jours. Si ça dure une semaine de plus, -200 kcal.";
-  $("#p-proj").innerHTML = proj;
-
-  const svg = $("#p-chart");
-  const pts = [{ d: o.depart_date, kg: o.depart_kg }, ...ws].filter((p) => p.d && p.kg);
-  if (pts.length < 2) { svg.innerHTML = `<text x="170" y="100" text-anchor="middle">Pas encore assez de pesées</text>`; return; }
-  const W = 340, H = 200, P = { l: 30, r: 10, t: 10, b: 22 };
-  const t0 = parseDay(pts[0].d).getTime(), t1 = Math.max(parseDay(pts.at(-1).d).getTime(), t0 + 864e5);
-  const ks = pts.map((p) => p.kg).concat(o.cible_kg); const lo = Math.floor(Math.min(...ks) - 0.5), hi = Math.ceil(Math.max(...ks) + 0.5);
-  const x = (d) => P.l + ((parseDay(d).getTime() - t0) / (t1 - t0)) * (W - P.l - P.r);
-  const y = (k) => P.t + ((hi - k) / (hi - lo)) * (H - P.t - P.b);
-  let g = "";
-  for (let k = lo; k <= hi; k += Math.max(1, Math.round((hi - lo) / 5))) g += `<line x1="${P.l}" x2="${W - P.r}" y1="${y(k)}" y2="${y(k)}" stroke="#262a33"/><text x="${P.l - 4}" y="${y(k) + 3}" text-anchor="end">${k}</text>`;
-  g += `<line x1="${P.l}" x2="${W - P.r}" y1="${y(o.cible_kg)}" y2="${y(o.cible_kg)}" stroke="#4ade80" stroke-dasharray="4 4"/>`;
-  g += pts.map((p) => `<circle cx="${x(p.d)}" cy="${y(p.kg)}" r="2.5" fill="#8b93a3"/>`).join("");
-  const avg = pts.map((p) => ({ d: p.d, kg: avgAround(pts, p.d, 7) }));
-  g += `<polyline fill="none" stroke="#38bdf8" stroke-width="2.5" points="${avg.map((p) => `${x(p.d)},${y(p.kg)}`).join(" ")}"/>`;
-  g += `<text x="${P.l}" y="${H - 6}">${parseDay(pts[0].d).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}</text>`;
-  g += `<text x="${W - P.r}" y="${H - 6}" text-anchor="end">${parseDay(pts.at(-1).d).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}</text>`;
+  const ws = weights(), o = plan?.objectif || { depart_kg: 83.3, depart_date: "2026-10-27", cible_kg: 75, cible_date: "2027-03-31" };
+  const t = today(), a7 = avgAt(ws, t), prev = avgAt(ws, addDays(t, -14));
+  const ref = a7 ?? ws.at(-1)?.kg, rate = a7 && prev ? (prev - a7) / 2 : null, e = entry(cur);
+  let proj = "Pèse-toi chaque matin, à jeun, après être passé aux toilettes. La moyenne sur 7 jours compte, pas le chiffre du jour.";
+  if (rate != null && rate > 0.05 && ref) {
+    const d = new Date(Date.now() + ((ref - o.cible_kg) / rate) * 7 * 864e5);
+    proj = `À ce rythme, ${o.cible_kg} kg vers le <b>${d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}</b>. Cible : ${day(o.cible_date).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.`;
+    if (rate > 1) proj += " Plus de 1 kg par semaine : tu risques de perdre du muscle.";
+  } else if (rate != null) proj = "Pas de baisse sur 14 jours. Si ça continue une semaine, le coach retirera 200 kcal.";
+  $("#v-poids").innerHTML = `
+    <div class="box"><h3>Pesée ${cur === t ? "du jour" : "du " + day(cur).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}</h3>
+      <div class="weigh"><input id="p-in" type="text" inputmode="decimal" autocomplete="off" step="0.1" class="grow" value="${typeof e.poids === "number" ? e.poids : ""}" placeholder="${esc(lastWeight() ?? "83,0")}" aria-label="Poids en kg">
+      <button class="btn ink" id="p-ok">${typeof e.poids === "number" ? "Modifier" : "Enregistrer"}</button></div></div>
+    <div class="stats">
+      <div class="box"><div class="mut">Moyenne 7 jours</div><div class="big">${a7 ? fr(r1(a7), 1) : "—"}</div></div>
+      <div class="box"><div class="mut">Perdu depuis le départ</div><div class="big">${ref ? fr(r1(o.depart_kg - ref), 1) + " kg" : "—"}</div></div>
+      <div class="box"><div class="mut">Rythme sur 14 jours</div><div class="big">${rate != null ? (rate >= 0 ? "−" : "+") + fr(Math.abs(r1(rate)), 1) : "—"}<span class="mut"> kg/sem.</span></div></div>
+      <div class="box"><div class="mut">Reste à perdre</div><div class="big">${ref ? fr(Math.max(0, r1(ref - o.cible_kg)), 1) + " kg" : "—"}</div></div>
+    </div>
+    <div class="box"><svg class="chart" id="p-chart" viewBox="0 0 340 200" width="100%" role="img" aria-label="Courbe de poids"></svg>
+      <p class="mut" style="margin:8px 0 0">${proj}</p></div>
+    ${ws.length ? `<div class="box"><h3>Dernières pesées</h3>${ws.slice(-7).reverse().map((w) => `<div class="item"><div class="grow">${day(w.d).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "short" })}</div><span class="k">${fr(w.kg, 1)} kg</span></div>`).join("")}</div>` : ""}`;
+  $("#p-ok").onclick = () => savePoids($("#p-in").value);
+  drawChart(ws, o);
+}
+function drawChart(ws, o) {
+  const svg = $("#p-chart"), pts = [{ d: o.depart_date, kg: o.depart_kg }, ...ws.filter((w) => w.d > o.depart_date)];
+  if (pts.length < 2) { svg.innerHTML = `<text x="170" y="100" text-anchor="middle">La courbe apparaît après ta première pesée</text>`; return; }
+  const W = 340, H = 200, P = { l: 30, r: 8, t: 10, b: 22 };
+  const t0 = day(pts[0].d).getTime(), t1 = Math.max(day(pts.at(-1).d).getTime(), t0 + 864e5);
+  const ks = pts.map((p) => p.kg).concat(o.cible_kg), lo = Math.floor(Math.min(...ks) - 0.5), hi = Math.ceil(Math.max(...ks) + 0.5);
+  const x = (d) => P.l + ((day(d).getTime() - t0) / (t1 - t0)) * (W - P.l - P.r), y = (k) => P.t + ((hi - k) / (hi - lo)) * (H - P.t - P.b);
+  const cs = getComputedStyle(document.documentElement), C = (v) => cs.getPropertyValue(v).trim();
+  let g = ""; const step = Math.max(1, Math.round((hi - lo) / 5));
+  for (let k = lo; k <= hi; k += step) g += `<line x1="${P.l}" x2="${W - P.r}" y1="${y(k)}" y2="${y(k)}" stroke="${C("--line")}"/><text x="${P.l - 5}" y="${y(k) + 4}" text-anchor="end">${k}</text>`;
+  g += `<line x1="${P.l}" x2="${W - P.r}" y1="${y(o.cible_kg)}" y2="${y(o.cible_kg)}" stroke="${C("--moss")}" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${W - P.r}" y="${y(o.cible_kg) - 5}" text-anchor="end">${o.cible_kg} kg</text>`;
+  g += pts.map((p) => `<circle cx="${x(p.d)}" cy="${y(p.kg)}" r="2.6" fill="${C("--mut")}"/>`).join("");
+  g += `<polyline fill="none" stroke="${C("--red")}" stroke-width="2.5" stroke-linejoin="round" points="${pts.map((p) => `${x(p.d)},${y(avgAt(pts, p.d))}`).join(" ")}"/>`;
+  const f = (d) => day(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+  g += `<text x="${P.l}" y="${H - 5}">${f(pts[0].d)}</text><text x="${W - P.r}" y="${H - 5}" text-anchor="end">${f(pts.at(-1).d)}</text>`;
   svg.innerHTML = g;
 }
 
-// ---------- réglages ----------
+// ---------- Réglages ----------
+const pushOk = () => "Notification" in window && "PushManager" in window && "serviceWorker" in navigator;
 function renderSet() {
-  $("#s-owner").value = cfg.owner; $("#s-repo").value = cfg.repo; $("#s-branch").value = cfg.branch || "main"; $("#s-token").value = cfg.token;
-  $("#s-info").innerHTML = `Dernière synchro : ${lastSync ? new Date(lastSync).toLocaleString("fr-FR") : "jamais"}<br>
-    Plan : ${plan ? "v" + plan.version + " du " + plan.maj : "non chargé"}<br>Jours saisis : ${Object.keys(log.jours).length}`;
+  const r = regl.rappels || {}, perm = "Notification" in window ? Notification.permission : "unsupported";
+  const notifState = !pushOk() ? "Ton navigateur ne gère pas les notifications. Ouvre l'appli installée sur l'écran d'accueil, depuis Chrome."
+    : perm === "denied" ? "Notifications bloquées. Autorise-les dans les paramètres Android de l'appli."
+    : regl.push && perm === "granted" ? "Notifications activées sur ce téléphone." : "Notifications pas encore activées.";
+  const time = (id, label, v) => `<div class="row" style="margin-top:10px"><label class="grow" for="r-${id}">${label}</label>
+    <input type="time" id="r-${id}" step="1800" value="${v || ""}" style="width:138px"><button class="x" data-off="${id}" aria-label="Désactiver ${label}" title="Désactiver">×</button></div>`;
+  $("#v-set").innerHTML = `<header class="top"><h1>Réglages</h1><span class="dot ${$("#sync-dot").className.replace("dot", "")}"></span></header>
+    <div class="box"><h3>Rappels</h3>
+      <p class="mut" style="margin:0 0 10px">${notifState}</p>
+      ${regl.push && perm === "granted" ? `<button class="btn sm" id="n-test">Tester l'affichage</button>` : `<button class="go" id="n-on">Activer les notifications</button>`}
+      ${time("pesee", "Pesée du matin", r.pesee)}
+      ${time("midi", "Séance du midi", r.midi)}
+      ${time("soir", "Séance du soir", r.soir)}
+      <p class="mut" style="margin:12px 0 0">Heures arrondies à la demi-heure. Le rappel arrive avec 0 à 15 min de retard, et seulement si la pesée ou la séance n'est pas encore faite. Efface une heure pour couper ce rappel.</p>
+    </div>
+    <details class="box" ${ready() ? "" : "open"}><summary>Connexion GitHub</summary>
+      <label class="l" for="s-owner">Utilisateur</label><input type="text" id="s-owner" autocapitalize="off" value="${esc(cfg.owner)}">
+      <label class="l" for="s-repo">Dépôt des données</label><input type="text" id="s-repo" autocapitalize="off" value="${esc(cfg.repo)}">
+      <label class="l" for="s-branch">Branche</label><input type="text" id="s-branch" autocapitalize="off" value="${esc(cfg.branch || "main")}">
+      <label class="l" for="s-token">Token</label><input type="password" id="s-token" autocapitalize="off" value="${esc(cfg.token)}" placeholder="github_pat_…">
+      <button class="go" id="s-save" style="margin-top:14px">Enregistrer et synchroniser</button>
+    </details>
+    <div class="box"><div class="mut">Dernière synchro : ${lastSync ? new Date(lastSync).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "jamais"}${plan ? ` · plan v${plan.version} du ${esc(plan.maj)}` : ""}</div>
+      <div class="row" style="margin-top:10px"><button class="btn grow" id="s-sync">Synchroniser</button><button class="btn grow" id="s-exp">Exporter</button></div></div>`;
+  $("#n-on")?.addEventListener("click", enablePush);
+  $("#n-test")?.addEventListener("click", async () => { const reg = await navigator.serviceWorker.ready; reg.showNotification("Objectif 75", { body: "Les notifications s'affichent bien.", icon: "icon-192.png", badge: "badge.png" }); });
+  ["pesee", "midi", "soir"].forEach((k) => {
+    $("#r-" + k).addEventListener("change", (ev) => {
+      let v = ev.target.value; if (v) { let [h, m] = v.split(":").map(Number); m = m < 15 ? 0 : m < 45 ? 30 : 60; if (m === 60) { h = (h + 1) % 24; m = 0; } v = `${String(h).padStart(2, "0")}:${m ? "30" : "00"}`; ev.target.value = v; }
+      saveRegl((r) => { r.rappels = { ...r.rappels, [k]: v || null }; }); toast(v ? `Rappel réglé à ${v}` : "Rappel désactivé");
+    });
+  });
+  $$("#v-set [data-off]").forEach((b) => (b.onclick = () => { $("#r-" + b.dataset.off).value = ""; $("#r-" + b.dataset.off).dispatchEvent(new Event("change")); }));
+  $("#s-save").onclick = () => {
+    cfg = { owner: $("#s-owner").value.trim(), repo: $("#s-repo").value.trim(), branch: $("#s-branch").value.trim() || "main", token: $("#s-token").value.trim() };
+    LS.set("o75_cfg", cfg); toast("Connexion enregistrée"); sync();
+  };
+  $("#s-sync").onclick = () => sync();
+  $("#s-exp").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ log, reglages: { ...regl, push: undefined } }, null, 2)], { type: "application/json" })); a.download = `objectif75-${today()}.json`; a.click(); };
 }
-$("#s-save").addEventListener("click", () => {
-  cfg = { owner: $("#s-owner").value.trim(), repo: $("#s-repo").value.trim(), branch: $("#s-branch").value.trim() || "main", token: $("#s-token").value.trim() };
-  LS.set("o75_cfg", cfg); toast("Réglages enregistrés"); sync();
-});
-$("#s-sync").addEventListener("click", sync);
-$("#s-export").addEventListener("click", () => {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(log, null, 2)], { type: "application/json" }));
-  a.download = `objectif75-log-${iso(new Date())}.json`; a.click();
-});
+function urlB64(s) { const p = "=".repeat((4 - (s.length % 4)) % 4); const b = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(b, (c) => c.charCodeAt(0)); }
+async function enablePush() {
+  if (!pushOk()) return toast("Notifications non disponibles dans ce navigateur");
+  const perm = await Notification.requestPermission();
+  if (perm !== "granted") { renderSet(); return toast("Notifications refusées"); }
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64(VAPID_PUBLIC) }));
+    saveRegl((r) => { r.push = sub.toJSON(); }); toast("Notifications activées"); renderSet();
+  } catch (e) { console.error(e); toast("Impossible d'activer les notifications"); }
+}
 
 // ---------- navigation ----------
 function show(v) {
-  ["today", "week", "poids", "set"].forEach((k) => $("#v-" + k).classList.toggle("hide", k !== v));
-  document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
-  window.scrollTo(0, 0);
+  view = v; closeSheet();
+  ["today", "repas", "week", "poids", "set"].forEach((k) => $("#v-" + k).classList.toggle("hide", k !== v));
+  $$("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
+  render(); window.scrollTo(0, 0);
 }
-document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click", () => show(b.dataset.v)));
-
-function renderAll() {
-  $("#t-coach").textContent = plan?.coach || (ready() ? "Synchronisation du plan…" : "Va dans Réglages pour connecter ton dépôt GitHub.");
-  if (plan) loadDay($("#f-date").value);
-  renderWeek(); renderPoids(); renderSet();
+$$("#tabs button").forEach((b) => (b.onclick = () => show(b.dataset.v)));
+function render() {
+  renderTop();
+  if (view === "today") renderToday(); else if (view === "repas") renderRepas(); else if (view === "week") renderWeek(); else if (view === "poids") renderPoids(); else renderSet();
 }
 
-$("#f-date").value = iso(new Date());
-renderAll();
-setSync(ready() ? (dirty ? "● à envoyer" : "—") : "non configuré");
-if (!ready()) show("set");
+const qs = new URLSearchParams(location.search).get("tab");
+dot(ready() ? (dirty ? "wait" : "") : "err");
+show(!ready() ? "set" : ["today", "repas", "week", "poids", "set"].includes(qs) ? qs : "today");
 sync();
-window.addEventListener("online", sync);
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") sync(); });
+window.addEventListener("online", () => sync());
+let lastToday = today();
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") return;
+  if (lastToday !== today()) { if (cur === lastToday) cur = today(); lastToday = today(); render(); }
+  sync();
+});
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
 </body>
