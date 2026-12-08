@@ -262,7 +262,8 @@ function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("o
 function b64e(str) { const by = new TextEncoder().encode(str); let s = ""; by.forEach((b) => (s += String.fromCharCode(b))); return btoa(s); }
 function b64d(b) { const s = atob(b.replace(/\s/g, "")); return new TextDecoder().decode(Uint8Array.from(s, (c) => c.charCodeAt(0))); }
 const entry = (d) => log.jours[d] || {};
-const sessionOf = (d) => { const e = entry(d); const planned = plan?.semaine?.[JOURS[day(d).getDay()]] || "repos"; return { planned, sid: e.seance || planned }; };
+const plannedOf = (d) => plan?.exceptions?.[d] || plan?.semaine?.[JOURS[day(d).getDay()]] || "repos";
+const sessionOf = (d) => { const e = entry(d); const planned = plannedOf(d); return { planned, sid: e.seance || planned }; };
 const nutri = (it) => ({ k: (it.k * it.g) / 100, p: (it.p * it.g) / 100 });
 
 // ---------- persistance + synchro ----------
@@ -355,6 +356,7 @@ function renderToday() {
   const weighed = typeof e.poids === "number";
   el.innerHTML = `
     ${plan.coach && cur === today() ? `<div class="box coach"><p>${esc(plan.coach)}</p></div>` : ""}
+    ${plan.nutrition?.regles_temporaires?.[cur] ? `<div class="box coach" style="border-left-color:var(--moss)"><p><b>Alimentation du jour.</b> ${esc(plan.nutrition.regles_temporaires[cur])}</p></div>` : ""}
     ${!weighed && cur === today() && new Date().getHours() < 12 ? `<div class="box"><h3>Pesée du matin</h3>
       <div class="weigh"><input id="t-poids" type="text" inputmode="decimal" autocomplete="off" step="0.1" placeholder="${esc(lastWeight() ?? "83,0")}" class="grow" aria-label="Poids en kg">
       <button class="btn ink" id="t-poids-ok">Enregistrer</button></div></div>` : ""}
@@ -678,7 +680,7 @@ function renderFav() {
 function renderWeek() {
   const t = today(), mon = addDays(t, -((day(t).getDay() + 6) % 7));
   const rows = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"].map((k, i) => {
-    const d = addDays(mon, i), e = entry(d), sid = e.seance || plan?.semaine?.[k] || "repos", s = plan?.seances?.[sid] || { nom: sid, type: "repos" };
+    const d = addDays(mon, i), e = entry(d), sid = e.seance || plannedOf(d), s = plan?.seances?.[sid] || { nom: sid, type: "repos" };
     const st = plan?.strava?.[d];
     let tag = "";
     if (s.type !== "repos") tag = e.fait === true ? `<span class="tag ok">fait</span>` : d < t ? `<span class="tag ko">non validé</span>` : s.optionnel ? `<span class="tag">optionnel</span>` : "";
