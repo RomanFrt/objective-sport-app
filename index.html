@@ -7,7 +7,8 @@
 <meta name="theme-color" content="#151917" media="(prefers-color-scheme: dark)">
 <title>Objectif 75</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -754,7 +755,7 @@ function renderSet() {
     : regl.push && perm === "granted" ? "Notifications activées sur ce téléphone." : "Notifications pas encore activées.";
   const time = (id, label, v) => `<div class="row" style="margin-top:10px"><label class="grow" for="r-${id}">${label}</label>
     <input type="time" id="r-${id}" step="1800" value="${v || ""}" style="width:138px"><button class="x" data-off="${id}" aria-label="Désactiver ${label}" title="Désactiver">×</button></div>`;
-  $("#v-set").innerHTML = `<header class="top"><h1>Réglages</h1><span class="dot ${$("#sync-dot").className.replace("dot", "")}"></span></header>
+  $("#v-set").innerHTML = `<header class="top"><img src="logo.svg" alt="" width="40" height="40" style="border-radius:9px"><h1 class="grow">Réglages</h1><span class="dot ${$("#sync-dot").className.replace("dot", "")}"></span></header>
     <div class="box"><h3>Rappels</h3>
       <p class="mut" style="margin:0 0 10px">${notifState}</p>
       ${regl.push && perm === "granted" ? `<button class="btn sm" id="n-test">Tester l'affichage</button>` : `<button class="go" id="n-on">Activer les notifications</button>`}
