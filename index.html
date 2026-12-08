@@ -315,7 +315,7 @@ async function sync(retry = 0) {
     else { regl = rr.data; LS.set("o75_regl", regl); }
     dirty = false; LS.set("o75_dirty", false);
     lastSync = new Date().toISOString(); LS.set("o75_lastsync", lastSync);
-    dot("ok"); render();
+    dot("ok"); safeRender();
   } catch (e) {
     console.error(e);
     if (e.status === 409 && retry < 2) { syncing = false; return setTimeout(() => sync(retry + 1), 700); }
@@ -380,7 +380,11 @@ function renderToday() {
   $$("#v-today [data-ex]").forEach((i) => i.addEventListener("change", () => save(cur, (x) => {
     const v = num(i.value); x.charges = { ...(x.charges || {}) }; if (v == null) delete x.charges[i.dataset.ex]; else x.charges[i.dataset.ex] = v;
   })));
-  $("#t-note").addEventListener("change", (ev) => { save(cur, (x) => { const v = ev.target.value.trim(); if (v) x.note = v; else delete x.note; }); toast("Note enregistrée"); });
+  // La note s'enregistre pendant la frappe (après 1 s de pause), sans jamais redessiner l'écran.
+  let noteT; const noteDay = cur;
+  const saveNote = (v) => save(noteDay, (x) => { v = v.trim(); if (v) x.note = v; else delete x.note; });
+  $("#t-note").addEventListener("input", (ev) => { clearTimeout(noteT); noteT = setTimeout(() => saveNote(ev.target.value), 1000); });
+  $("#t-note").addEventListener("blur", (ev) => { clearTimeout(noteT); if ((ev.target.value.trim()) !== (entry(noteDay).note || "")) { saveNote(ev.target.value); toast("Note enregistrée"); } });
   $("#t-poids-ok")?.addEventListener("click", () => savePoids($("#t-poids").value));
 }
 function lastLoad(name, before) {
@@ -811,7 +815,13 @@ function show(v) {
   render(); window.scrollTo(0, 0);
 }
 $$("#tabs button").forEach((b) => (b.onclick = () => show(b.dataset.v)));
+// Ne jamais reconstruire l'écran pendant qu'un champ est en cours de saisie (ça fermerait le clavier).
+let renderPending = false;
+const typing = () => { const a = document.activeElement; return a && a.matches("input, textarea, select") && !a.closest("#sheet"); };
+function safeRender() { if (typing()) { renderPending = true; return; } render(); }
+document.addEventListener("focusout", () => setTimeout(() => { if (renderPending && !typing()) { renderPending = false; render(); } }, 150));
 function render() {
+  renderPending = false;
   renderTop();
   if (view === "today") renderToday(); else if (view === "repas") renderRepas(); else if (view === "week") renderWeek(); else if (view === "poids") renderPoids(); else if (view === "fav") renderFav(); else renderSet();
 }
