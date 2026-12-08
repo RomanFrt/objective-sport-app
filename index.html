@@ -440,7 +440,7 @@ function photoRow(it, th) {
   const est = plan?.photos?.[it.id];
   const img = th[it.id] ? `<img src="${th[it.id]}" alt="" class="thumb">` : `<div class="thumb ph"></div>`;
   return `<div class="item">${img}<div class="grow"><div>${est ? "Estimation prête" : "Photo en attente"}</div>
-    <div>${est ? `environ ${r0(kcalOf(est.items))} kcal, à vérifier` : LS.get("o75_photos", []).some((p) => p.id === it.id) ? "Envoi au prochain réseau" : "Analysée ce soir à 21 h 40"}</div></div>
+    <div>${est ? `environ ${r0(kcalOf(est.items))} kcal, à vérifier` : LS.get("o75_photos", []).some((p) => p.id === it.id) ? "Envoi au prochain réseau" : "Analysée ce soir à 22 h 30"}</div></div>
     ${est ? `<button class="btn sm ink" data-check="${it.id}">Vérifier</button>` : ""}<button class="x" data-del="${it.id}" aria-label="Supprimer la photo">×</button></div>`;
 }
 function addItems(items, m, extra = {}) {
