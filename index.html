@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#EEF0EC" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#151917" media="(prefers-color-scheme: dark)">
-<title>Objectif 75</title>
+<title>ObjectiveSport</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -774,7 +774,7 @@ function renderSet() {
     <div class="box"><div class="mut">Dernière synchro : ${lastSync ? new Date(lastSync).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "jamais"}${plan ? ` · plan v${plan.version} du ${esc(plan.maj)}` : ""}</div>
       <div class="row" style="margin-top:10px"><button class="btn grow" id="s-sync">Synchroniser</button><button class="btn grow" id="s-exp">Exporter</button></div></div>`;
   $("#n-on")?.addEventListener("click", enablePush);
-  $("#n-test")?.addEventListener("click", async () => { const reg = await navigator.serviceWorker.ready; reg.showNotification("Objectif 75", { body: "Les notifications s'affichent bien.", icon: "icon-192.png", badge: "badge.png" }); });
+  $("#n-test")?.addEventListener("click", async () => { const reg = await navigator.serviceWorker.ready; reg.showNotification("ObjectiveSport", { body: "Les notifications s'affichent bien.", icon: "icon-192.png", badge: "badge.png" }); });
   ["pesee", "midi", "soir"].forEach((k) => {
     $("#r-" + k).addEventListener("change", (ev) => {
       let v = ev.target.value; if (v) { let [h, m] = v.split(":").map(Number); m = m < 15 ? 0 : m < 45 ? 30 : 60; if (m === 60) { h = (h + 1) % 24; m = 0; } v = `${String(h).padStart(2, "0")}:${m ? "30" : "00"}`; ev.target.value = v; }
@@ -787,7 +787,7 @@ function renderSet() {
     LS.set("o75_cfg", cfg); toast("Connexion enregistrée"); sync();
   };
   $("#s-sync").onclick = () => sync();
-  $("#s-exp").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ log, reglages: { ...regl, push: undefined } }, null, 2)], { type: "application/json" })); a.download = `objectif75-${today()}.json`; a.click(); };
+  $("#s-exp").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ log, reglages: { ...regl, push: undefined } }, null, 2)], { type: "application/json" })); a.download = `objectivesport-${today()}.json`; a.click(); };
 }
 function urlB64(s) { const p = "=".repeat((4 - (s.length % 4)) % 4); const b = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(b, (c) => c.charCodeAt(0)); }
 async function enablePush() {

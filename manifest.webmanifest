@@ -1,6 +1,6 @@
 {
-  "name": "Objectif 75",
-  "short_name": "Objectif 75",
+  "name": "ObjectiveSport",
+  "short_name": "ObjectiveSport",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
