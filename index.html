@@ -104,6 +104,13 @@ label.l { display: block; font-size: 14px; color: var(--mut); margin: 12px 0 6px
 .item:first-of-type { border-top: 0; }
 .item .grow div:last-child { font-size: 13px; color: var(--mut); }
 .item .k { font: 600 18px var(--cond); white-space: nowrap; }
+.thumb { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; flex: none; background: var(--field); border: 1px solid var(--line); }
+.thumb.lg { width: 72px; height: 72px; }
+.thumb.ph { background: repeating-linear-gradient(135deg, var(--field) 0 6px, var(--line) 6px 8px); }
+h4.sec { margin: 14px 0 2px; font: 600 15px var(--body); color: var(--mut); }
+.unit-g { position: relative; width: 82px; flex: none; } .unit-g input { text-align: right; padding: 9px 26px 9px 6px; }
+.unit-g::after { content: "g"; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--mut); font-size: 13px; pointer-events: none; }
+.top .grow { flex: 1; }
 .x { width: 34px; height: 34px; border: 0; background: none; color: var(--mut); font-size: 20px; border-radius: 8px; }
 .meal .acts { display: flex; gap: 8px; margin-top: 10px; }
 .meal .acts .btn { flex: 1; }
@@ -173,6 +180,7 @@ details summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
   <section id="v-week" class="hide"></section>
   <section id="v-poids" class="hide"></section>
   <section id="v-set" class="hide"></section>
+  <section id="v-fav" class="hide"></section>
 </main>
 
 <nav class="tabs" id="tabs">
@@ -291,6 +299,11 @@ async function sync(retry = 0) {
   syncing = true; dot("wait");
   try {
     const p = await getJ("data/plan.json"); if (p.data) { plan = p.data; LS.set("o75_plan", plan); }
+    for (const ph of LS.get("o75_photos", [])) {
+      const ex = await gh(ph.path);
+      if (!ex) await gh(ph.path, { put: { message: `photo: ${ph.path.split("/").pop()}`, content: ph.b64, branch: cfg.branch || "main" } });
+      LS.set("o75_photos", LS.get("o75_photos", []).filter((x) => x.id !== ph.id));
+    }
     const rl = await getJ("data/log.json");
     const merged = mergeLogs(rl.data || { jours: {} }, log);
     if (JSON.stringify(merged) !== JSON.stringify(rl.data)) await putJ("data/log.json", merged, rl.sha, `log: ${today()}`);
@@ -316,7 +329,7 @@ function renderTop() {
   const lbl = cur === t ? "Aujourd'hui" : cur === addDays(t, -1) ? "Hier" : d.toLocaleDateString("fr-FR", { weekday: "long" });
   $("#d-title").innerHTML = `${esc(lbl.charAt(0).toUpperCase() + lbl.slice(1))}<small>${d.toLocaleDateString("fr-FR", { weekday: cur === t ? "long" : undefined, day: "numeric", month: "long" })}</small>`;
   $("#d-next").disabled = cur >= t;
-  $("#top").classList.toggle("hide", view === "set" || view === "week");
+  $("#top").classList.toggle("hide", ["set", "week", "fav"].includes(view));
 }
 $("#d-prev").onclick = () => { cur = addDays(cur, -1); render(); };
 $("#d-next").onclick = () => { if (cur < today()) { cur = addDays(cur, 1); render(); } };
@@ -378,12 +391,16 @@ function savePoids(v) {
 }
 
 // ---------- Repas ----------
-let moment = null;
+let moment = null, target = { kind: "meal" }, favDraft = null;
 const defMoment = () => { const h = new Date().getHours(); return h < 11 ? "matin" : h < 15 ? "midi" : h < 18 ? "collation" : "soir"; };
+const kcalOf = (its) => its.reduce((s, it) => s + nutri(it).k, 0);
+const protOf = (its) => its.reduce((s, it) => s + nutri(it).p, 0);
+const thumbs = () => LS.get("o75_thumbs", {});
 function renderRepas() {
   const e = entry(cur), rep = e.repas || [], n = plan?.nutrition || { kcal: 2300, proteines_g: 155 };
-  const tk = rep.reduce((s, it) => s + nutri(it).k, 0), tp = rep.reduce((s, it) => s + nutri(it).p, 0);
+  const tk = kcalOf(rep), tp = protOf(rep), pending = rep.filter((it) => it.attente).length;
   const pk = Math.min(100, (tk / n.kcal) * 100), pp = Math.min(100, (tp / n.proteines_g) * 100);
+  const th = thumbs();
   $("#v-repas").innerHTML = `
     <div class="box">
       <div class="tot"><div><span class="big">${fr(r0(tk), 0)}</span> <span class="mut">/ ${n.kcal} kcal</span></div>
@@ -392,35 +409,99 @@ function renderRepas() {
       <div class="tot" style="margin-top:10px"><div><b>${r0(tp)} g</b> <span class="mut">/ ${n.proteines_g} g de protéines</span></div>
         <span class="mut">${tp >= n.proteines_g ? "objectif atteint" : `manque ${r0(n.proteines_g - tp)} g`}</span></div>
       <div class="bar"><i style="width:${pp}%;background:var(--moss)"></i></div>
+      ${pending ? `<div class="mut" style="margin-top:8px">${pending} photo${pending > 1 ? "s" : ""} pas encore comptée${pending > 1 ? "s" : ""} dans le total.</div>` : ""}
     </div>
+    <button class="btn" id="r-favs" style="width:100%;margin-bottom:12px">☆ Mes repas favoris</button>
     ${MOMENTS.map(([m, lbl]) => {
-      const its = rep.filter((it) => it.m === m), k = its.reduce((s, it) => s + nutri(it).k, 0);
-      return `<div class="box meal"><h3>${lbl}<span>${its.length ? r0(k) + " kcal" : ""}</span></h3>
-        ${its.map((it) => `<div class="item"><div class="grow"><div>${esc(it.n)}</div><div>${r0(it.g)} g · ${r0(nutri(it).p)} g prot.</div></div>
+      const its = rep.filter((it) => it.m === m), real = its.filter((it) => !it.attente);
+      return `<div class="box meal"><h3>${lbl}<span>${real.length ? r0(kcalOf(real)) + " kcal" : ""}</span></h3>
+        ${its.map((it) => it.attente ? photoRow(it, th) : `<div class="item"><div class="grow"><div>${esc(it.n)}</div><div>${r0(it.g)} g · ${r0(nutri(it).p)} g prot.${it.src === "photo" ? " · estimé sur photo" : ""}</div></div>
           <span class="k">${r0(nutri(it).k)}</span><button class="x" data-del="${it.id}" aria-label="Supprimer ${esc(it.n)}">×</button></div>`).join("")}
-        <div class="acts"><button class="btn" data-add="${m}">＋ Ajouter</button>${its.length ? `<button class="btn" data-fav="${m}">☆ En favori</button>` : ""}</div></div>`;
-    }).join("")}`;
-  $$("#v-repas [data-add]").forEach((b) => (b.onclick = () => openAdd(b.dataset.add)));
+        <div class="acts"><button class="btn" data-add="${m}">＋ Aliment</button><button class="btn" data-photo="${m}">Photo</button>${real.length ? `<button class="btn" data-fav="${m}" aria-label="Enregistrer en favori">☆</button>` : ""}</div></div>`;
+    }).join("")}
+    <input type="file" accept="image/*" capture="environment" id="r-file" class="hide">`;
+  $("#r-favs").onclick = () => { favDraft = null; show("fav"); };
+  $$("#v-repas [data-add]").forEach((b) => (b.onclick = () => { target = { kind: "meal" }; moment = b.dataset.add; sheetMode = sheetMode === "favoris" || !sheetMode ? "favoris" : sheetMode; drawAdd(); }));
   $$("#v-repas [data-fav]").forEach((b) => (b.onclick = () => openSaveFav(b.dataset.fav)));
+  $$("#v-repas [data-photo]").forEach((b) => (b.onclick = () => { moment = b.dataset.photo; $("#r-file").click(); }));
+  $("#r-file").onchange = (ev) => { const f = ev.target.files[0]; if (f) takePhoto(f, moment); ev.target.value = ""; };
   $$("#v-repas [data-del]").forEach((b) => (b.onclick = () => {
     const it = rep.find((x) => x.id === b.dataset.del);
-    save(cur, (x) => { x.repas = (x.repas || []).filter((y) => y.id !== b.dataset.del); }); render(); toast(`${it?.n ?? "Aliment"} supprimé`);
+    save(cur, (x) => { x.repas = (x.repas || []).filter((y) => y.id !== b.dataset.del); });
+    if (it?.attente) { LS.set("o75_photos", LS.get("o75_photos", []).filter((p) => p.id !== it.id)); }
+    render(); toast(`${it?.attente ? "Photo" : it?.n ?? "Aliment"} supprimé${it?.attente ? "e" : ""}`);
   }));
+  $$("#v-repas [data-check]").forEach((b) => (b.onclick = () => openPhotoCheck(b.dataset.check)));
 }
-function addItems(items, m) {
-  save(cur, (x) => { x.repas = [...(x.repas || []), ...items.map((it) => ({ id: uid(), m, n: it.n, g: it.g, k: it.k, p: it.p, gl: it.gl ?? 0, l: it.l ?? 0 }))]; });
+function photoRow(it, th) {
+  const est = plan?.photos?.[it.id];
+  const img = th[it.id] ? `<img src="${th[it.id]}" alt="" class="thumb">` : `<div class="thumb ph"></div>`;
+  return `<div class="item">${img}<div class="grow"><div>${est ? "Estimation prête" : "Photo en attente"}</div>
+    <div>${est ? `environ ${r0(kcalOf(est.items))} kcal, à vérifier` : LS.get("o75_photos", []).some((p) => p.id === it.id) ? "Envoi au prochain réseau" : "Analysée ce soir à 21 h 40"}</div></div>
+    ${est ? `<button class="btn sm ink" data-check="${it.id}">Vérifier</button>` : ""}<button class="x" data-del="${it.id}" aria-label="Supprimer la photo">×</button></div>`;
+}
+function addItems(items, m, extra = {}) {
+  save(cur, (x) => { x.repas = [...(x.repas || []), ...items.map((it) => ({ id: uid(), m, n: it.n, g: it.g, k: it.k, p: it.p, gl: it.gl ?? 0, l: it.l ?? 0, ...(it.c ? { c: it.c } : {}), ...extra }))]; });
 }
 
-// --- feuille d'ajout ---
-let sheetMode = "favoris", scanStream = null, scanLoop = null;
+// --- photo de repas ---
+function loadImg(file) { return new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = URL.createObjectURL(file); }); }
+function shrink(img, max, q) {
+  const s = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas");
+  c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", q);
+}
+async function takePhoto(file, m) {
+  m = m || defMoment();
+  try {
+    const img = await loadImg(file), id = uid(), path = `data/photos/${cur}_${id}.jpg`;
+    const full = shrink(img, 1280, 0.78), th = shrink(img, 400, 0.7);
+    LS.set("o75_thumbs", { ...thumbs(), [id]: th });
+    LS.set("o75_photos", [...LS.get("o75_photos", []), { id, path, b64: full.split(",")[1] }]);
+    save(cur, (x) => { x.repas = [...(x.repas || []), { id, m, n: "Photo du repas", g: 0, k: 0, p: 0, gl: 0, l: 0, attente: true, photo: path }]; });
+    render(); toast("Photo enregistrée, analysée ce soir");
+  } catch { toast("Impossible de lire la photo"); }
+}
+function openPhotoCheck(id) {
+  const est = plan?.photos?.[id]; if (!est) return;
+  const items = est.items.map((it) => ({ ...it })), th = thumbs()[id];
+  const draw = () => {
+    openSheet(`<div class="row" style="margin-bottom:8px"><h3 class="grow" style="margin:0;font:700 26px var(--cond)">Vérifier l'estimation</h3><button class="btn sm" id="pc-close">Fermer</button></div>
+      ${th ? `<img src="${th}" alt="Photo du repas" style="width:100%;max-height:200px;object-fit:cover;border-radius:12px">` : ""}
+      ${est.commentaire ? `<p class="mut">${esc(est.commentaire)}</p>` : ""}
+      <p class="mut" style="margin:6px 0">Corrige les grammes si besoin : c'est une estimation à partir de la photo.</p>
+      ${items.map((it, i) => `<div class="item"><div class="grow"><div>${esc(it.n)}</div><div>${r0(nutri(it).k)} kcal · ${r0(nutri(it).p)} g prot.</div></div>
+        <div class="unit-g"><input type="text" inputmode="decimal" autocomplete="off" data-pg="${i}" value="${r0(it.g)}" aria-label="Grammes ${esc(it.n)}"></div>
+        <button class="x" data-pdel="${i}" aria-label="Retirer ${esc(it.n)}">×</button></div>`).join("")}
+      <div class="calc"><div><b>${r0(kcalOf(items))}</b><span>kcal</span></div><div><b>${r0(protOf(items))}</b><span>g de protéines</span></div></div>
+      <button class="go" id="pc-ok">Valider ce repas</button>`);
+    $("#pc-close").onclick = closeSheet;
+    $$("#sheet [data-pg]").forEach((inp) => (inp.onchange = () => { items[+inp.dataset.pg].g = num(inp.value) || 0; draw(); }));
+    $$("#sheet [data-pdel]").forEach((b) => (b.onclick = () => { items.splice(+b.dataset.pdel, 1); draw(); }));
+    $("#pc-ok").onclick = () => {
+      const ph = entry(cur).repas.find((x) => x.id === id);
+      save(cur, (x) => {
+        const rest = (x.repas || []).filter((y) => y.id !== id);
+        x.repas = [...rest, ...items.filter((it) => it.g > 0).map((it) => ({ id: uid(), m: ph.m, n: it.n, g: it.g, k: it.k, p: it.p, gl: it.gl ?? 0, l: it.l ?? 0, src: "photo", photo: ph.photo }))];
+      });
+      closeSheet(); render(); toast(`Repas validé : ${r0(kcalOf(items))} kcal`);
+    };
+  };
+  draw();
+}
+
+// --- feuille d'ajout (vers un repas ou vers un favori en cours d'édition) ---
+let sheetMode = "favoris", scanStream = null, scanLoop = null, offCtl = null;
 function openSheet(html) { $("#sheet-body").innerHTML = html; $("#veil").classList.add("on"); $("#sheet").classList.add("on"); }
 function closeSheet() { stopScan(); $("#veil").classList.remove("on"); $("#sheet").classList.remove("on"); }
 $("#veil").onclick = closeSheet;
-function openAdd(m) { moment = m; sheetMode = sheetMode || "favoris"; drawAdd(); }
 function drawAdd() {
-  const lbl = MOMENTS.find(([k]) => k === moment)[1];
-  openSheet(`<div class="row" style="margin-bottom:10px"><h3 class="grow" style="margin:0;font:700 26px var(--cond)">Ajouter · ${lbl}</h3><button class="btn sm" id="sh-close">Fermer</button></div>
-    <div class="seg">${[["favoris", "Favoris"], ["chercher", "Chercher"], ["scanner", "Scanner"]].map(([k, l]) => `<button data-mode="${k}" class="${sheetMode === k ? "on" : ""}">${l}</button>`).join("")}</div>
+  const forFav = target.kind === "fav";
+  if (forFav && sheetMode === "favoris") sheetMode = "chercher";
+  const title = forFav ? "Ajouter au favori" : `Ajouter · ${MOMENTS.find(([k]) => k === moment)[1]}`;
+  const modes = [...(forFav ? [] : [["favoris", "Favoris"]]), ["chercher", "Chercher"], ["scanner", "Scanner"]];
+  openSheet(`<div class="row" style="margin-bottom:10px"><h3 class="grow" style="margin:0;font:700 26px var(--cond)">${title}</h3><button class="btn sm" id="sh-close">Fermer</button></div>
+    <div class="seg">${modes.map(([k, l]) => `<button data-mode="${k}" class="${sheetMode === k ? "on" : ""}">${l}</button>`).join("")}</div>
     <div id="sh-content"></div>`);
   $("#sh-close").onclick = closeSheet;
   $$("#sheet [data-mode]").forEach((b) => (b.onclick = () => { stopScan(); sheetMode = b.dataset.mode; drawAdd(); }));
@@ -428,39 +509,39 @@ function drawAdd() {
 }
 function drawFavs() {
   const c = $("#sh-content");
-  if (!regl.favoris?.length) { c.innerHTML = `<p class="mut">Pas encore de favori. Ajoute des aliments à un repas, puis « En favori ».</p>`; return; }
-  c.innerHTML = regl.favoris.map((f) => {
-    const k = f.items.reduce((s, it) => s + nutri(it).k, 0), p = f.items.reduce((s, it) => s + nutri(it).p, 0);
-    return `<div class="row res"><button class="grow" data-usefav="${f.id}" style="all:unset;flex:1;cursor:pointer">
-      <div style="font-weight:600">${esc(f.nom)}</div><div class="mut">${r0(k)} kcal · ${r0(p)} g prot. · ${f.items.map((i) => esc(i.n.replace(/ \(.+\)/, ""))).join(", ")}</div></button>
-      <button class="x" data-delfav="${f.id}" aria-label="Supprimer le favori ${esc(f.nom)}">×</button></div>`;
-  }).join("");
+  c.innerHTML = (regl.favoris?.length ? regl.favoris.map((f) => `<button class="res" data-usefav="${f.id}"><div class="grow">
+      <div style="font-weight:600">${esc(f.nom)}</div><div class="mut">${r0(kcalOf(f.items))} kcal · ${r0(protOf(f.items))} g prot. · ${f.items.map((i) => esc(short(i.n))).join(", ")}</div></div></button>`).join("")
+    : `<p class="mut">Pas encore de favori.</p>`) + `<button class="btn" id="sh-manage" style="width:100%;margin-top:10px">Créer ou modifier mes favoris</button>`;
   $$("#sheet [data-usefav]").forEach((b) => (b.onclick = () => {
     const f = regl.favoris.find((x) => x.id === b.dataset.usefav); addItems(f.items, moment); closeSheet(); render();
-    toast(`${f.nom} ajouté (${r0(f.items.reduce((s, it) => s + nutri(it).k, 0))} kcal)`);
+    toast(`${f.nom} ajouté (${r0(kcalOf(f.items))} kcal)`);
   }));
-  $$("#sheet [data-delfav]").forEach((b) => (b.onclick = () => {
-    const f = regl.favoris.find((x) => x.id === b.dataset.delfav);
-    saveRegl((r) => { r.favoris = r.favoris.filter((x) => x.id !== f.id); }); drawFavs(); toast(`Favori « ${f.nom} » supprimé`);
-  }));
+  $("#sh-manage").onclick = () => { closeSheet(); favDraft = null; show("fav"); };
 }
-function drawSearch(q = "") {
+const short = (n) => n.replace(/ \(.+?\)/, "").replace(/ – .+$/, "");
+function drawSearch() {
+  const lidl = LS.get("o75_lidl", true);
   const c = $("#sh-content");
-  c.innerHTML = `<input type="search" id="sh-q" placeholder="riz, poulet, skyr…" value="${esc(q)}" autocomplete="off" enterkeyhint="search"><div id="sh-res" style="margin-top:6px"></div>`;
+  c.innerHTML = `<input type="search" id="sh-q" placeholder="skyr, blanc de poulet, wrap…" autocomplete="off" enterkeyhint="search">
+    <div class="chips" style="margin:10px 0 2px"><button id="sh-lidl" class="${lidl ? "on" : ""}">Produits Lidl uniquement</button></div>
+    <div id="sh-res"></div>`;
   const inp = $("#sh-q"); inp.focus();
-  const show = () => {
-    const t = norm(inp.value.trim()).split(/\s+/).filter(Boolean);
-    const loc = t.length ? FOODS.filter((f) => t.every((w) => norm(f.n).includes(w))) : FOODS.slice(0, 12);
-    $("#sh-res").innerHTML = loc.map((f, i) => resRow(f, "l" + i)).join("") +
-      (inp.value.trim().length >= 3 ? `<button class="btn" id="sh-off" style="width:100%;margin-top:10px">Chercher « ${esc(inp.value.trim())} » dans Open Food Facts</button>` : "");
-    bindRes(loc, "l");
-    $("#sh-off")?.addEventListener("click", () => searchOFF(inp.value.trim()));
+  let t;
+  const run = () => {
+    const q = inp.value.trim(), w = norm(q).split(/\s+/).filter(Boolean);
+    const loc = w.length ? FOODS.filter((f) => w.every((x) => norm(f.n).includes(x))) : [];
+    const locHtml = loc.length ? `<h4 class="sec">Aliments génériques (valeurs moyennes)</h4>${loc.map((f, i) => resRow(f, "l" + i)).join("")}` : "";
+    if (q.length < 3) { $("#sh-res").innerHTML = locHtml || `<p class="mut">Tape au moins 3 lettres. La recherche se fait d'abord dans les produits de marque.</p>`; bindRes(loc, "l"); return; }
+    $("#sh-res").innerHTML = `<p class="mut" id="sh-wait">Recherche des produits…</p>${locHtml}`; bindRes(loc, "l");
+    clearTimeout(t); t = setTimeout(() => searchOFF(q, LS.get("o75_lidl", true), loc, locHtml), 450);
   };
-  inp.oninput = show; show();
+  inp.oninput = run;
+  $("#sh-lidl").onclick = (ev) => { const v = !LS.get("o75_lidl", true); LS.set("o75_lidl", v); ev.target.classList.toggle("on", v); run(); };
 }
 function resRow(f, key) {
-  return `<button class="res" data-pick="${key}"><div class="grow"><div style="font-weight:600">${esc(f.n)}</div>
-    <div class="mut">${r0(f.k)} kcal · ${r1(f.p)} g prot. pour 100 g${f.u ? ` · 1 ${esc(f.u)} ≈ ${f.ug} g` : ""}</div></div></button>`;
+  const img = f.img ? `<img src="${esc(f.img)}" alt="" class="thumb" loading="lazy">` : f.c ? `<div class="thumb ph"></div>` : "";
+  return `<button class="res" data-pick="${key}">${img}<div class="grow"><div style="font-weight:600">${esc(f.n)}</div>
+    <div class="mut">${r0(f.k)} kcal · ${r1(f.p)} g prot. /100 g${f.q ? ` · ${esc(f.q)}` : ""}${f.u && !f.c ? ` · 1 ${esc(f.u)} ≈ ${f.ug} g` : ""}${f.ns ? ` · Nutri-Score ${esc(f.ns.toUpperCase())}` : ""}</div></div></button>`;
 }
 function bindRes(list, prefix) { $$("#sheet [data-pick]").forEach((b) => { if (b.dataset.pick.startsWith(prefix)) b.onclick = () => drawQty(list[+b.dataset.pick.slice(prefix.length)]); }); }
 const offFood = (p) => {
@@ -468,16 +549,29 @@ const offFood = (p) => {
   if (k == null) return null;
   const brand = (p.brands || "").split(",")[0].trim();
   return { n: (p.product_name || p.generic_name || "Produit sans nom") + (brand ? ` – ${brand}` : ""), k: +k, p: +(nu.proteins_100g || 0), gl: +(nu.carbohydrates_100g || 0), l: +(nu.fat_100g || 0),
+    c: p.code, img: p.image_front_small_url, q: p.quantity, ns: /^[a-e]$/.test(p.nutriscore_grade || "") ? p.nutriscore_grade : null,
     u: p.serving_quantity ? "portion" : undefined, ug: p.serving_quantity ? Math.round(+p.serving_quantity) : undefined };
 };
-async function searchOFF(q) {
-  const box = $("#sh-res"); box.innerHTML = `<p class="mut">Recherche en cours…</p>`;
+const OFF_FIELDS = "code,product_name,generic_name,brands,quantity,nutriments,serving_quantity,image_front_small_url,nutriscore_grade";
+function offUrl(q, lidl) {
+  let u = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=20&sort_by=unique_scans_n&lc=fr`
+    + `&tagtype_0=countries&tag_contains_0=contains&tag_0=france`;
+  if (lidl) u += `&tagtype_1=stores&tag_contains_1=contains&tag_1=lidl`;
+  return u + `&fields=${OFF_FIELDS}`;
+}
+async function searchOFF(q, lidl, loc, locHtml) {
+  offCtl?.abort(); offCtl = new AbortController();
+  const get = async (l) => { const r = await fetch(offUrl(q, l), { signal: offCtl.signal }); const j = await r.json(); return (j.products || []).map(offFood).filter(Boolean); };
   try {
-    const r = await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=20&lc=fr&fields=code,product_name,generic_name,brands,nutriments,serving_quantity`);
-    const j = await r.json(); const list = (j.products || []).map(offFood).filter(Boolean);
-    box.innerHTML = list.length ? list.map((f, i) => resRow(f, "o" + i)).join("") : `<p class="mut">Aucun produit trouvé. Essaie avec la marque, ou scanne le code-barres.</p>`;
-    bindRes(list, "o");
-  } catch { box.innerHTML = `<p class="mut">Open Food Facts ne répond pas. Vérifie ta connexion ou utilise un aliment de la liste.</p>`; }
+    let list = await get(lidl), label = lidl ? "Produits Lidl" : "Produits en France";
+    if (lidl && !list.length) { list = await get(false); label = "Aucun produit Lidl trouvé · produits en France"; }
+    if ($("#sh-q")?.value.trim() !== q) return;
+    $("#sh-res").innerHTML = (list.length ? `<h4 class="sec">${label}</h4>${list.map((f, i) => resRow(f, "o" + i)).join("")}` : `<p class="mut">Aucun produit de marque trouvé. Essaie un autre mot ou scanne le code-barres.</p>`) + locHtml;
+    bindRes(list, "o"); bindRes(loc, "l");
+  } catch (e) {
+    if (e.name === "AbortError") return;
+    const w = $("#sh-wait"); if (w) w.textContent = "Open Food Facts ne répond pas. Utilise un aliment générique ou réessaie.";
+  }
 }
 async function drawScan() {
   const c = $("#sh-content");
@@ -500,8 +594,8 @@ async function lookup(code) {
   if (!/^\d{6,14}$/.test(code)) return toast("Code-barres invalide");
   const c = $("#sh-content"); c.innerHTML = `<p class="mut">Recherche du produit ${esc(code)}…</p>`;
   try {
-    const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}?fields=product_name,generic_name,brands,nutriments,serving_quantity`);
-    const j = await r.json(); const f = j.status === 1 ? offFood(j.product) : null;
+    const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}?fields=${OFF_FIELDS}`);
+    const j = await r.json(); const f = j.status === 1 ? offFood({ code, ...j.product }) : null;
     if (f) drawQty(f);
     else c.innerHTML = `<p>Produit ${esc(code)} introuvable ou sans calories dans Open Food Facts.</p><button class="btn" id="sh-again" style="width:100%">Scanner un autre produit</button>`;
     $("#sh-again")?.addEventListener("click", drawScan);
@@ -510,31 +604,73 @@ async function lookup(code) {
 function drawQty(f) {
   stopScan();
   const c = $("#sh-content"); let g = f.ug || 100;
-  const chips = [...(f.ug ? [[f.ug, `1 ${f.u}`], [f.ug * 2, `2 ${f.u}${f.u.endsWith("s") ? "" : "s"}`]] : []), [50, "50 g"], [100, "100 g"], [150, "150 g"], [200, "200 g"]];
-  c.innerHTML = `<div style="font:700 24px/1.1 var(--cond)">${esc(f.n)}</div>
-    <div class="mut">${r0(f.k)} kcal · ${r1(f.p)} g prot. · ${r1(f.gl)} g gluc. · ${r1(f.l)} g lip. pour 100 g</div>
+  const unit = f.u ? [[f.ug, `1 ${f.u}`], [f.ug * 2, `2 ${f.u}${/[sx]$/.test(f.u) ? "" : "s"}`]] : [];
+  const chips = [...unit, ...[50, 100, 150, 200].filter((v) => !unit.some(([u]) => u === v)).map((v) => [v, `${v} g`])];
+  c.innerHTML = `<div class="row" style="align-items:flex-start">${f.img ? `<img src="${esc(f.img)}" alt="" class="thumb lg">` : ""}<div class="grow">
+      <div style="font:700 24px/1.1 var(--cond)">${esc(f.n)}</div>
+      <div class="mut">${r0(f.k)} kcal · ${r1(f.p)} g prot. · ${r1(f.gl)} g gluc. · ${r1(f.l)} g lip. pour 100 g</div>
+      ${f.c ? `<div class="mut">Réf. ${esc(f.c)}${f.q ? ` · ${esc(f.q)}` : ""}</div>` : ""}</div></div>
     <div class="chips">${chips.map(([v, l]) => `<button data-g="${v}">${esc(l)}</button>`).join("")}</div>
     <label class="l" for="sh-g">Quantité (g)</label><input type="text" inputmode="decimal" autocomplete="off" id="sh-g" value="${g}">
     <div class="calc"><div><b id="sh-k"></b><span>kcal</span></div><div><b id="sh-p"></b><span>g de protéines</span></div></div>
-    <button class="go" id="sh-add">Ajouter</button>`;
+    <button class="go" id="sh-add">${target.kind === "fav" ? "Ajouter au favori" : "Ajouter"}</button>`;
   const upd = () => { g = num($("#sh-g").value) || 0; $("#sh-k").textContent = r0((f.k * g) / 100); $("#sh-p").textContent = r0((f.p * g) / 100);
     $$("#sheet [data-g]").forEach((b) => b.classList.toggle("on", +b.dataset.g === g)); };
   $$("#sheet [data-g]").forEach((b) => (b.onclick = () => { $("#sh-g").value = b.dataset.g; upd(); }));
   $("#sh-g").oninput = upd; upd();
-  $("#sh-add").onclick = () => { if (!g) return toast("Indique une quantité"); addItems([{ ...f, g }], moment); closeSheet(); render(); toast(`${f.n} ajouté`); };
+  $("#sh-add").onclick = () => {
+    if (!g) return toast("Indique une quantité");
+    const item = { n: f.n, k: f.k, p: f.p, gl: f.gl, l: f.l, g, ...(f.c ? { c: f.c } : {}) };
+    if (target.kind === "fav") { favDraft.items.push(item); closeSheet(); renderFav(); toast(`${short(f.n)} ajouté au favori`); }
+    else { addItems([item], moment); closeSheet(); render(); toast(`${short(f.n)} ajouté`); }
+  };
 }
 function openSaveFav(m) {
-  const its = (entry(cur).repas || []).filter((it) => it.m === m); const lbl = MOMENTS.find(([k]) => k === m)[1];
-  openSheet(`<h3 style="margin:0 0 4px;font:700 26px var(--cond)">Enregistrer en favori</h3>
-    <p class="mut" style="margin:0 0 10px">${its.map((i) => esc(i.n)).join(", ")}</p>
-    <label class="l" for="sh-fn">Nom du favori</label><input type="text" id="sh-fn" value="${esc(lbl)} du ${day(cur).toLocaleDateString("fr-FR", { day: "numeric", month: "numeric" })}">
-    <button class="go" id="sh-fok" style="margin-top:14px">Enregistrer le favori</button>`);
-  $("#sh-fn").select();
-  $("#sh-fok").onclick = () => {
-    const nom = $("#sh-fn").value.trim(); if (!nom) return toast("Donne un nom au favori");
-    saveRegl((r) => { r.favoris = [...(r.favoris || []), { id: uid(), nom, items: its.map(({ n, g, k, p, gl, l }) => ({ n, g, k, p, gl, l })) }]; });
-    closeSheet(); toast(`Favori « ${nom} » enregistré`);
+  const its = (entry(cur).repas || []).filter((it) => it.m === m && !it.attente);
+  favDraft = { id: null, nom: `${MOMENTS.find(([k]) => k === m)[1]} du ${day(cur).toLocaleDateString("fr-FR", { day: "numeric", month: "numeric" })}`, items: its.map(({ n, g, k, p, gl, l, c }) => ({ n, g, k, p, gl, l, ...(c ? { c } : {}) })) };
+  show("fav");
+}
+
+// ---------- Favoris (liste + édition) ----------
+function renderFav() {
+  const el = $("#v-fav");
+  if (!favDraft) {
+    el.innerHTML = `<header class="top"><button class="nav-d" id="fv-back" aria-label="Retour aux repas">‹</button><h1 class="grow">Mes repas favoris</h1></header>
+      <button class="go" id="fv-new" style="margin-bottom:14px">＋ Nouveau favori</button>
+      <div class="box">${regl.favoris?.length ? regl.favoris.map((f) => `<button class="res" data-edit="${f.id}"><div class="grow">
+        <div style="font-weight:600">${esc(f.nom)}</div><div class="mut">${r0(kcalOf(f.items))} kcal · ${r0(protOf(f.items))} g prot. · ${f.items.length} aliment${f.items.length > 1 ? "s" : ""}</div></div><span class="mut">Modifier</span></button>`).join("")
+        : `<p class="mut">Aucun favori. Crée ton premier repas type : riz-poulet, petit-déj…</p>`}</div>`;
+    $("#fv-back").onclick = () => show("repas");
+    $("#fv-new").onclick = () => { favDraft = { id: null, nom: "", items: [] }; renderFav(); $("#fv-name").focus(); };
+    $$("#v-fav [data-edit]").forEach((b) => (b.onclick = () => { const f = regl.favoris.find((x) => x.id === b.dataset.edit); favDraft = JSON.parse(JSON.stringify(f)); renderFav(); }));
+    return;
+  }
+  const d = favDraft;
+  el.innerHTML = `<header class="top"><button class="nav-d" id="fv-back" aria-label="Retour à la liste">‹</button><h1 class="grow">${d.id ? "Modifier le favori" : "Nouveau favori"}</h1></header>
+    <div class="box"><label class="l" for="fv-name" style="margin-top:0">Nom</label><input type="text" id="fv-name" value="${esc(d.nom)}" placeholder="Riz poulet poivrons"></div>
+    <div class="box"><h3>Aliments</h3>
+      ${d.items.length ? d.items.map((it, i) => `<div class="item"><div class="grow"><div>${esc(it.n)}</div><div>${r0(nutri(it).k)} kcal · ${r0(nutri(it).p)} g prot.</div></div>
+        <div class="unit-g"><input type="text" inputmode="decimal" autocomplete="off" data-fg="${i}" value="${r0(it.g)}" aria-label="Grammes ${esc(it.n)}"></div>
+        <button class="x" data-fdel="${i}" aria-label="Retirer ${esc(it.n)}">×</button></div>`).join("") : `<p class="mut">Ajoute les aliments de ce repas avec leurs quantités.</p>`}
+      <button class="btn" id="fv-add" style="width:100%;margin-top:10px">＋ Ajouter un aliment</button>
+      ${d.items.length ? `<div class="calc"><div><b>${r0(kcalOf(d.items))}</b><span>kcal</span></div><div><b>${r0(protOf(d.items))}</b><span>g de protéines</span></div></div>` : ""}
+    </div>
+    <button class="go" id="fv-save">Enregistrer le favori</button>
+    ${d.id ? `<div style="text-align:center"><button class="quiet" id="fv-del" style="color:var(--red)">Supprimer ce favori</button></div>` : ""}`;
+  $("#fv-name").oninput = (ev) => { d.nom = ev.target.value; };
+  $$("#v-fav [data-fg]").forEach((inp) => (inp.onchange = () => { d.items[+inp.dataset.fg].g = num(inp.value) || 0; renderFav(); }));
+  $$("#v-fav [data-fdel]").forEach((b) => (b.onclick = () => { d.items.splice(+b.dataset.fdel, 1); renderFav(); }));
+  $("#fv-add").onclick = () => { target = { kind: "fav" }; sheetMode = "chercher"; drawAdd(); };
+  $("#fv-back").onclick = () => { favDraft = null; renderFav(); };
+  $("#fv-save").onclick = () => {
+    const nom = d.nom.trim(); if (!nom) { toast("Donne un nom au favori"); return $("#fv-name").focus(); }
+    const items = d.items.filter((it) => it.g > 0); if (!items.length) return toast("Ajoute au moins un aliment");
+    saveRegl((r) => { const f = { id: d.id || uid(), nom, items }; r.favoris = d.id ? r.favoris.map((x) => (x.id === d.id ? f : x)) : [...(r.favoris || []), f]; });
+    favDraft = null; renderFav(); toast(`Favori « ${nom} » enregistré`);
   };
+  $("#fv-del")?.addEventListener("click", () => {
+    saveRegl((r) => { r.favoris = r.favoris.filter((x) => x.id !== d.id); }); favDraft = null; renderFav(); toast(`Favori « ${d.nom} » supprimé`);
+  });
 }
 
 // ---------- Semaine ----------
@@ -667,14 +803,14 @@ async function enablePush() {
 // ---------- navigation ----------
 function show(v) {
   view = v; closeSheet();
-  ["today", "repas", "week", "poids", "set"].forEach((k) => $("#v-" + k).classList.toggle("hide", k !== v));
-  $$("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
+  ["today", "repas", "week", "poids", "set", "fav"].forEach((k) => $("#v-" + k).classList.toggle("hide", k !== v));
+  $$("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.v === (v === "fav" ? "repas" : v)));
   render(); window.scrollTo(0, 0);
 }
 $$("#tabs button").forEach((b) => (b.onclick = () => show(b.dataset.v)));
 function render() {
   renderTop();
-  if (view === "today") renderToday(); else if (view === "repas") renderRepas(); else if (view === "week") renderWeek(); else if (view === "poids") renderPoids(); else renderSet();
+  if (view === "today") renderToday(); else if (view === "repas") renderRepas(); else if (view === "week") renderWeek(); else if (view === "poids") renderPoids(); else if (view === "fav") renderFav(); else renderSet();
 }
 
 const qs = new URLSearchParams(location.search).get("tab");
