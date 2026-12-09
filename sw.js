@@ -1,5 +1,5 @@
 // Service worker : appli hors ligne + notifications de rappel.
-const CACHE = "o75-v8";
+const CACHE = "o75-v9";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "badge.png", "logo.svg"];
 
 self.addEventListener("install", (e) => {

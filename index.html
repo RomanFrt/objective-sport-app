@@ -77,15 +77,15 @@ textarea { min-height: 76px; resize: vertical; }
 label.l { display: block; font-size: 14px; color: var(--mut); margin: 12px 0 6px; }
 
 /* Exercices */
-.ex { display: grid; grid-template-columns: 1fr 92px; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.ex { display: grid; grid-template-columns: 1fr 110px; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
 .ex:first-of-type { border-top: 0; padding-top: 2px; }
 .ex b { font-weight: 600; }
 .sets { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: -2px; }
 .sets span { font-size: 12px; color: var(--mut); margin-right: 2px; }
 .ex .sets input { width: 54px; flex: none; text-align: center; padding: 8px 4px; }
 .ex .sets input.ok { border-color: var(--moss); box-shadow: inset 0 0 0 1px var(--moss); }
-.ex input { text-align: right; padding: 10px 30px 10px 6px; }
-.ex .unit { position: relative; } .ex .unit::after { content: "kg"; position: absolute; right: 9px; top: 50%; transform: translateY(-50%); color: var(--mut); font-size: 13px; pointer-events: none; }
+.ex input { text-align: right; padding: 10px 52px 10px 6px; }
+.ex .unit { position: relative; } .ex .unit::after { content: "kg max"; position: absolute; right: 7px; top: 50%; transform: translateY(-50%); color: var(--mut); font-size: 13px; pointer-events: none; }
 
 /* Pesée */
 .weigh { display: flex; gap: 10px; align-items: stretch; }
@@ -370,9 +370,9 @@ function renderToday() {
     ${s.type !== "repos" ? `<button class="go ${done ? "done" : ""}" id="t-valid">${done ? "Séance validée ✓" : "Valider la séance"}</button>
       ${done ? `<div style="text-align:center"><button class="quiet" id="t-undo">Annuler la validation</button></div>` : ""}` : ""}
     ${s.type === "salle" ? `<div class="box" style="margin-top:14px"><h3>Charges</h3>
-      <div class="mut" style="margin:-4px 0 6px">En grisé : ta charge et tes répétitions de la dernière fois. Note les reps faites à chaque série.</div>
+      <div class="mut" style="margin:-4px 0 6px">Charge = ton poids max de la séance. En grisé : ta charge max et tes reps de la dernière fois.</div>
       ${s.exercices.map((x) => `<div class="ex"><div><b>${esc(x.nom)}</b>${x.optionnel ? ` <span class="tag">optionnel</span>` : ""}<div class="mut">${x.series} × ${esc(x.reps)} · repos ${x.repos_s || 90} s${x.optionnel ? " · si le temps le permet" : ""}</div></div>
-        <div class="unit"><input type="text" inputmode="decimal" autocomplete="off" step="0.5" data-ex="${esc(x.nom)}" placeholder="${esc(lastLoad(x.nom, cur) ?? "")}" value="${e.charges?.[x.nom] ?? ""}" aria-label="Charge ${esc(x.nom)}"></div>
+        <div class="unit"><input type="text" inputmode="decimal" autocomplete="off" step="0.5" data-ex="${esc(x.nom)}" placeholder="${esc(lastLoad(x.nom, cur) ?? "")}" value="${e.charges?.[x.nom] ?? ""}" aria-label="Charge max ${esc(x.nom)}"></div>
         <div class="sets"><span>Reps</span>${Array.from({ length: x.series }, (_, k) => { const v = e.reps?.[x.nom]?.[k]; return `<input type="text" inputmode="numeric" autocomplete="off" data-rep="${esc(x.nom)}" data-k="${k}" class="${v != null ? "ok" : ""}" placeholder="${esc(lastReps(x.nom, k, cur) ?? `S${k + 1}`)}" value="${v ?? ""}" aria-label="${esc(x.nom)} série ${k + 1} : répétitions faites">`; }).join("")}</div></div>`).join("")}
     </div>` : ""}
     <div class="box" style="margin-top:14px"><h3>Note</h3>
