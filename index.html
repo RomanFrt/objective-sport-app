@@ -349,7 +349,7 @@ function renderToday() {
     body = `<div class="sub">${esc(s.details || "")}</div>` + (strava
       ? `<div class="kv"><div><b>${fr(strava.km, 1)} km</b><span>Strava</span></div>${strava.duree_min ? `<div><b>${r0(strava.duree_min)} min</b><span>durée</span></div>` : ""}${strava.allure ? `<div><b>${esc(strava.allure.replace(" /km", ""))}</b><span>/km</span></div>` : ""}</div>`
       : `<div class="kv"><div><b>${s.km} km</b><span>prévus</span></div></div>`);
-  } else if (s.type === "salle") body = `<div class="sub">${s.exercices.length} exercices · ${s.duree_min || 45} min${s.optionnel ? " · à sauter en premier si la semaine est chargée" : ""}</div>`;
+  } else if (s.type === "salle") { const nOpt = s.exercices.filter((x) => x.optionnel).length; body = `<div class="sub">${s.exercices.length - nOpt} exercices${nOpt ? ` + ${nOpt} optionnel` : ""} · ${s.duree_min || 45} min${s.optionnel ? " · à sauter en premier si la semaine est chargée" : ""}</div>${s.note ? `<div class="sub mut" style="margin-top:6px">${esc(s.note)}</div>` : ""}`; }
   else body = `<div class="sub">${esc(s.details || "Récupère. Tes autres activités comptent aussi.")}</div>`;
 
   const done = e.fait === true;
@@ -367,7 +367,7 @@ function renderToday() {
       ${done ? `<div style="text-align:center"><button class="quiet" id="t-undo">Annuler la validation</button></div>` : ""}` : ""}
     ${s.type === "salle" ? `<div class="box" style="margin-top:14px"><h3>Charges</h3>
       <div class="mut" style="margin:-4px 0 6px">La valeur grisée est ta charge de la dernière fois.</div>
-      ${s.exercices.map((x) => `<div class="ex"><div><b>${esc(x.nom)}</b><div class="mut">${x.series} × ${esc(x.reps)} · repos ${x.repos_s || 90} s</div></div>
+      ${s.exercices.map((x) => `<div class="ex"><div><b>${esc(x.nom)}</b>${x.optionnel ? ` <span class="tag">optionnel</span>` : ""}<div class="mut">${x.series} × ${esc(x.reps)} · repos ${x.repos_s || 90} s${x.optionnel ? " · si le temps le permet" : ""}</div></div>
         <div class="unit"><input type="text" inputmode="decimal" autocomplete="off" step="0.5" data-ex="${esc(x.nom)}" placeholder="${esc(lastLoad(x.nom, cur) ?? "")}" value="${e.charges?.[x.nom] ?? ""}" aria-label="Charge ${esc(x.nom)}"></div></div>`).join("")}
     </div>` : ""}
     <div class="box" style="margin-top:14px"><h3>Note</h3>
