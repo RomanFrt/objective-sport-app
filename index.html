@@ -129,6 +129,9 @@ h4.sec { margin: 14px 0 2px; font: 600 15px var(--body); color: var(--mut); }
 .tag { font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 99px; background: var(--field); color: var(--mut); border: 1px solid var(--line); white-space: nowrap; }
 .tag.ok { background: var(--moss); color: #fff; border-color: var(--moss); }
 .tag.ko { color: var(--red); border-color: var(--red); background: none; }
+.xtra { border-left: 4px solid var(--balise); } .xtra .hd { display: flex; align-items: flex-start; gap: 10px; } .xtra h3 { margin: 0; }
+.xtra .acts { display: flex; gap: 8px; margin-top: 10px; } .xtra .acts .btn { flex: 1; } .xtra .acts .btn.ok { background: var(--moss); color: #fff; border-color: var(--moss); }
+button.add { width: 100%; border: 1px dashed var(--line); background: none; border-radius: 14px; padding: 13px; font-weight: 600; color: var(--ink); margin: 14px 0 0; }
 ul.rules { margin: 4px 0 0; padding-left: 18px; } ul.rules li { margin: 5px 0; }
 
 /* Navigation */
@@ -371,10 +374,10 @@ function renderToday() {
       ${done ? `<div style="text-align:center"><button class="quiet" id="t-undo">Annuler la validation</button></div>` : ""}` : ""}
     ${s.type === "salle" ? `<div class="box" style="margin-top:14px"><h3>Charges</h3>
       <div class="mut" style="margin:-4px 0 6px">Charge = ton poids max de la séance. En grisé : ta charge max et tes reps de la dernière fois.</div>
-      ${s.exercices.map((x) => `<div class="ex"><div><b>${esc(x.nom)}</b>${x.optionnel ? ` <span class="tag">optionnel</span>` : ""}<div class="mut">${x.series} × ${esc(x.reps)} · repos ${x.repos_s || 90} s${x.optionnel ? " · si le temps le permet" : ""}</div></div>
-        <div class="unit"><input type="text" inputmode="decimal" autocomplete="off" step="0.5" data-ex="${esc(x.nom)}" placeholder="${esc(lastLoad(x.nom, cur) ?? "")}" value="${e.charges?.[x.nom] ?? ""}" aria-label="Charge max ${esc(x.nom)}"></div>
-        <div class="sets"><span>Reps</span>${Array.from({ length: x.series }, (_, k) => { const v = e.reps?.[x.nom]?.[k]; return `<input type="text" inputmode="numeric" autocomplete="off" data-rep="${esc(x.nom)}" data-k="${k}" class="${v != null ? "ok" : ""}" placeholder="${esc(lastReps(x.nom, k, cur) ?? `S${k + 1}`)}" value="${v ?? ""}" aria-label="${esc(x.nom)} série ${k + 1} : répétitions faites">`; }).join("")}</div></div>`).join("")}
+      ${exList(s, e, "")}
     </div>` : ""}
+    ${(e.extra || []).map((x, i) => extraBox(x, i)).join("")}
+    <button class="add" id="t-add">+ Ajouter une activité</button>
     <div class="box" style="margin-top:14px"><h3>Note</h3>
       <textarea id="t-note" placeholder="Douleur, blessure, fatigue, séance modifiée…">${esc(e.note || "")}</textarea>
       <div class="mut" style="margin-top:6px">Le coach la lit lors de la vérification du soir.</div></div>`;
@@ -382,12 +385,12 @@ function renderToday() {
   $("#t-seance").onchange = (ev) => { save(cur, (x) => { x.seance = ev.target.value; delete x.fait; }); render(); };
   $("#t-valid")?.addEventListener("click", () => { save(cur, (x) => { x.fait = true; x.seance = sid; }); toast("Séance validée"); render(); });
   $("#t-undo")?.addEventListener("click", () => { save(cur, (x) => { delete x.fait; }); render(); });
-  $$("#v-today [data-ex]").forEach((i) => i.addEventListener("change", () => save(cur, (x) => {
+  $$("#v-today [data-ex]").forEach((i) => i.addEventListener("change", () => saveSrc(cur, i.dataset.x, (x) => {
     const v = num(i.value); x.charges = { ...(x.charges || {}) }; if (v == null) delete x.charges[i.dataset.ex]; else x.charges[i.dataset.ex] = v;
   })));
   $$("#v-today [data-rep]").forEach((i) => i.addEventListener("change", () => {
     const v = num(i.value), n = i.dataset.rep, k = +i.dataset.k; i.classList.toggle("ok", v != null);
-    save(cur, (x) => { x.reps = { ...(x.reps || {}) }; const a = [...(x.reps[n] || [])]; a[k] = v == null ? null : Math.round(v);
+    saveSrc(cur, i.dataset.x, (x) => { x.reps = { ...(x.reps || {}) }; const a = [...(x.reps[n] || [])]; a[k] = v == null ? null : Math.round(v);
       while (a.length && a.at(-1) == null) a.pop(); if (a.length) x.reps[n] = a; else delete x.reps[n]; if (!Object.keys(x.reps).length) delete x.reps; });
   }));
   // La note s'enregistre pendant la frappe (après 1 s de pause), sans jamais redessiner l'écran.
@@ -396,12 +399,48 @@ function renderToday() {
   $("#t-note").addEventListener("input", (ev) => { clearTimeout(noteT); noteT = setTimeout(() => saveNote(ev.target.value), 1000); });
   $("#t-note").addEventListener("blur", (ev) => { clearTimeout(noteT); if ((ev.target.value.trim()) !== (entry(noteDay).note || "")) { saveNote(ev.target.value); toast("Note enregistrée"); } });
   $("#t-poids-ok")?.addEventListener("click", () => savePoids($("#t-poids").value));
+  $("#t-add").onclick = openAddExtra;
+  $$("#v-today [data-xdone]").forEach((b) => (b.onclick = () => { const i = b.dataset.xdone; const was = entry(cur).extra?.[+i]?.fait; saveSrc(cur, i, (x) => { if (was) delete x.fait; else x.fait = true; }); if (!was) toast("Activité validée"); render(); }));
+  $$("#v-today [data-xdel]").forEach((b) => (b.onclick = () => { const i = +b.dataset.xdel; save(cur, (e) => { e.extra = (e.extra || []).filter((_, k) => k !== i); if (!e.extra.length) delete e.extra; }); render(); }));
+}
+function exList(s, src, xi) {
+  return (s.exercices || []).map((x) => `<div class="ex"><div><b>${esc(x.nom)}</b>${x.optionnel ? ` <span class="tag">optionnel</span>` : ""}<div class="mut">${x.series} × ${esc(x.reps)} · repos ${x.repos_s || 90} s${x.optionnel ? " · si le temps le permet" : ""}</div></div>
+    <div class="unit"><input type="text" inputmode="decimal" autocomplete="off" step="0.5" data-ex="${esc(x.nom)}" data-x="${xi}" placeholder="${esc(lastLoad(x.nom, cur) ?? "")}" value="${src.charges?.[x.nom] ?? ""}" aria-label="Charge max ${esc(x.nom)}"></div>
+    <div class="sets"><span>Reps</span>${Array.from({ length: x.series }, (_, k) => { const v = src.reps?.[x.nom]?.[k]; return `<input type="text" inputmode="numeric" autocomplete="off" data-rep="${esc(x.nom)}" data-x="${xi}" data-k="${k}" class="${v != null ? "ok" : ""}" placeholder="${esc(lastReps(x.nom, k, cur) ?? `S${k + 1}`)}" value="${v ?? ""}" aria-label="${esc(x.nom)} série ${k + 1} : répétitions faites">`; }).join("")}</div></div>`).join("");
+}
+// ---------- Activités en plus de la séance du jour ----------
+const extraSeance = (x) => x.seance === "autre" ? { nom: x.nom || "Autre activité", type: "autre" } : plan?.seances?.[x.seance] || { nom: x.seance, type: "autre" };
+function extraBox(x, i) {
+  const s = extraSeance(x);
+  const info = s.type === "course" ? `${s.km} km prévus${s.details ? " · " + s.details : ""}` : s.type === "salle" ? `${(s.exercices || []).filter((y) => !y.optionnel).length} exercices · ${s.duree_min || 45} min` : x.duree_min ? `${x.duree_min} min` : "";
+  return `<div class="box xtra" style="margin-top:14px"><div class="hd"><div class="grow"><div class="mut">Activité en plus</div><h3>${esc(s.nom)}</h3>${info ? `<div class="mut">${esc(info)}</div>` : ""}</div>
+      <button class="x" data-xdel="${i}" aria-label="Supprimer cette activité">×</button></div>
+    ${s.type === "salle" ? `<div style="margin-top:8px">${exList(s, x, i)}</div>` : ""}
+    <div class="acts"><button class="btn ${x.fait ? "ok" : ""}" data-xdone="${i}">${x.fait ? "Faite ✓" : "Valider"}</button></div></div>`;
+}
+function openAddExtra() {
+  const opts = Object.entries(plan?.seances || {}).filter(([, v]) => v.type !== "repos");
+  openSheet(`<h3 style="margin:0 0 4px;font:600 24px var(--cond)">Ajouter une activité</h3><div class="mut">En plus de la séance du jour. Une course est aussi récupérée sur Strava.</div>
+    <h4 class="sec">Séance du plan</h4><div class="chips">${opts.map(([k, v]) => `<button data-xadd="${k}">${esc(v.nom)}</button>`).join("")}</div>
+    <h4 class="sec">Autre activité</h4>
+    <div class="row" style="margin-top:8px"><input type="text" id="x-nom" class="grow" placeholder="Vélo, foot, natation…" autocomplete="off"><input type="text" id="x-min" inputmode="numeric" placeholder="min" style="width:76px" autocomplete="off"></div>
+    <button class="btn ink" style="width:100%;margin-top:10px" id="x-ok">Ajouter</button>`);
+  const add = (x) => { const d = cur; save(d, (e) => { e.extra = [...(e.extra || []), { id: uid(), ...x }]; }); closeSheet(); toast("Activité ajoutée"); render(); };
+  $$("#sheet [data-xadd]").forEach((b) => (b.onclick = () => add({ seance: b.dataset.xadd })));
+  $("#x-ok").onclick = () => { const nom = $("#x-nom").value.trim(); if (!nom) { $("#x-nom").focus(); return; } const m = num($("#x-min").value); add({ seance: "autre", nom, ...(m ? { duree_min: Math.round(m) } : {}) }); };
+}
+// Applique fn à la séance du jour (xi = "") ou à l'activité en plus n° xi.
+function saveSrc(d, xi, fn) {
+  save(d, (e) => {
+    if (xi === "" || xi == null) return fn(e);
+    e.extra = (e.extra || []).map((x, i) => { if (i !== +xi) return x; const y = { ...x }; fn(y); return y; });
+  });
 }
 function lastLoad(name, before) {
-  return Object.keys(log.jours).filter((d) => d < before).sort().reverse().map((d) => log.jours[d].charges?.[name]).find((v) => v != null);
+  return Object.keys(log.jours).filter((d) => d < before).sort().reverse().map((d) => [log.jours[d], ...(log.jours[d].extra || [])].map((e) => e.charges?.[name]).find((v) => v != null)).find((v) => v != null);
 }
 function lastReps(name, k, before) {
-  return Object.keys(log.jours).filter((d) => d < before).sort().reverse().map((d) => log.jours[d].reps?.[name]?.[k]).find((v) => v != null);
+  return Object.keys(log.jours).filter((d) => d < before).sort().reverse().map((d) => [log.jours[d], ...(log.jours[d].extra || [])].map((e) => e.reps?.[name]?.[k]).find((v) => v != null)).find((v) => v != null);
 }
 function lastWeight() { const w = weights(); return w.length ? fr(w.at(-1).kg, 1) : null; }
 function savePoids(v) {
@@ -702,13 +741,15 @@ function renderWeek() {
     const d = addDays(mon, i), e = entry(d), sid = e.seance || plannedOf(d), s = plan?.seances?.[sid] || { nom: sid, type: "repos" };
     const st = plan?.strava?.[d];
     if (s.type === "salle" && !s.optionnel) nSalle++;
-    if (s.type === "course" && !s.optionnel) km += st?.km ?? s.km ?? 0;
+    if (s.type === "course" && !s.optionnel && !st) km += s.km ?? 0;
+    if (st) km += st.km;
+    const xs = (e.extra || []).map((x) => { const xs_ = extraSeance(x); if (xs_.type === "salle") nSalle++; if (xs_.type === "course" && !st) km += xs_.km ?? 0; return `+ ${esc(xs_.nom)}${x.fait ? " ✓" : ""}`; });
     let tag = "";
     if (s.type !== "repos") tag = e.fait === true ? `<span class="tag ok">fait</span>` : d < t ? `<span class="tag ko">non validé</span>` : s.optionnel ? `<span class="tag">optionnel</span>` : "";
     const kcal = (e.repas || []).reduce((a, it) => a + nutri(it).k, 0);
     const extra = [s.type === "course" ? (st ? `${fr(st.km, 1)} km sur Strava` : `${s.km} km prévus`) : "", s.type === "salle" && s.exercices ? `${s.exercices.filter((x) => !x.optionnel).length} exercices · ${s.duree_min || 45} min` : "", kcal ? `${r0(kcal)} kcal` : "", typeof e.poids === "number" ? `${fr(e.poids, 1)} kg` : ""].filter(Boolean).join(" · ");
     return `<div class="day ${d === t ? "today" : ""}" data-d="${d}" data-s="${esc(sid)}"><div class="d">${day(d).getDate()}<small>${JLONG[k].slice(0, 3)}</small></div>
-      <div class="grow"><div style="font-weight:600">${esc(s.nom)}</div>${extra ? `<div class="mut">${extra}</div>` : ""}</div>${tag}</div>`;
+      <div class="grow"><div style="font-weight:600">${esc(s.nom)}</div>${extra ? `<div class="mut">${extra}</div>` : ""}${xs.length ? `<div class="mut" style="color:var(--ink)">${xs.join("<br>")}</div>` : ""}</div>${tag}</div>`;
   }).join("");
   const n = plan?.nutrition;
   const dm = (x) => day(x).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
