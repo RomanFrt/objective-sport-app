@@ -249,6 +249,7 @@ let plan = LS.get("o75_plan", null);
 let log = LS.get("o75_log", { jours: {} });
 let regl = LS.get("o75_regl", null) || { maj: "", rappels: { pesee: "07:00", midi: "13:30", soir: "20:30" }, push: null, favoris: DEFAULT_FAVS };
 let dirty = LS.get("o75_dirty", false);
+let edits = 0; // incrémenté à chaque saisie : une synchro en cours ne doit pas effacer ce qui a été tapé pendant qu'elle tournait
 let lastSync = LS.get("o75_lastsync", null);
 let view = "today";
 
@@ -276,10 +277,10 @@ const nutri = (it) => ({ k: (it.k * it.g) / 100, p: (it.p * it.g) / 100 });
 // ---------- persistance + synchro ----------
 function save(d, fn) {
   const e = { ...entry(d) }; fn(e); e.maj = new Date().toISOString();
-  log.jours[d] = e; LS.set("o75_log", log);
+  log.jours[d] = e; LS.set("o75_log", log); edits++;
   dirty = true; LS.set("o75_dirty", true); dot("wait"); queueSync();
 }
-function saveRegl(fn) { fn(regl); regl.maj = new Date().toISOString(); LS.set("o75_regl", regl); dirty = true; LS.set("o75_dirty", true); dot("wait"); queueSync(); }
+function saveRegl(fn) { fn(regl); regl.maj = new Date().toISOString(); LS.set("o75_regl", regl); edits++; dirty = true; LS.set("o75_dirty", true); dot("wait"); queueSync(); }
 let qT; function queueSync() { clearTimeout(qT); qT = setTimeout(sync, 1200); }
 const ready = () => cfg.owner && cfg.repo && cfg.token;
 async function gh(path, opt = {}) {
@@ -306,6 +307,7 @@ async function sync(retry = 0) {
   if (!ready()) { dot("err"); return; }
   if (syncing) return queueSync();
   syncing = true; dot("wait");
+  const seq = edits;
   try {
     const p = await getJ("data/plan.json"); if (p.data) { plan = p.data; LS.set("o75_plan", plan); }
     for (const ph of LS.get("o75_photos", [])) {
@@ -316,11 +318,12 @@ async function sync(retry = 0) {
     const rl = await getJ("data/log.json");
     const merged = mergeLogs(rl.data || { jours: {} }, log);
     if (JSON.stringify(merged) !== JSON.stringify(rl.data)) await putJ("data/log.json", merged, rl.sha, `log: ${today()}`);
-    log = merged; LS.set("o75_log", log);
+    // Les saisies faites pendant l'envoi sont plus récentes : on les garde par-dessus.
+    log = mergeLogs(merged, log); LS.set("o75_log", log);
     const rr = await getJ("data/reglages.json");
     if (!rr.data || (regl.maj || "") > (rr.data.maj || "")) { if (regl.maj || !rr.data) await putJ("data/reglages.json", regl, rr.sha, "reglages: maj"); }
-    else { regl = rr.data; LS.set("o75_regl", regl); }
-    dirty = false; LS.set("o75_dirty", false);
+    else if (edits === seq) { regl = rr.data; LS.set("o75_regl", regl); }
+    if (edits === seq) { dirty = false; LS.set("o75_dirty", false); } else queueSync();
     lastSync = new Date().toISOString(); LS.set("o75_lastsync", lastSync);
     dot("ok"); safeRender();
   } catch (e) {
