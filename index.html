@@ -255,6 +255,7 @@ let dirty = LS.get("o75_dirty", false);
 let edits = 0; // incrémenté à chaque saisie : une synchro en cours ne doit pas effacer ce qui a été tapé pendant qu'elle tournait
 let lastSync = LS.get("o75_lastsync", null);
 let view = "today";
+let swReg = null, reloadPending = false; // mise à jour de l'appli (voir en bas)
 
 // ---------- utilitaires ----------
 const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
@@ -568,7 +569,7 @@ function openPhotoCheck(id) {
 // --- feuille d'ajout (vers un repas ou vers un favori en cours d'édition) ---
 let sheetMode = "favoris", scanStream = null, scanLoop = null, offCtl = null;
 function openSheet(html) { $("#sheet-body").innerHTML = html; $("#veil").classList.add("on"); $("#sheet").classList.add("on"); }
-function closeSheet() { stopScan(); $("#veil").classList.remove("on"); $("#sheet").classList.remove("on"); }
+function closeSheet() { stopScan(); $("#veil").classList.remove("on"); $("#sheet").classList.remove("on"); if (reloadPending) { reloadPending = false; setTimeout(reloadWhenIdle, 300); } }
 $("#veil").onclick = closeSheet;
 function drawAdd() {
   const forFav = target.kind === "fav";
@@ -927,17 +928,39 @@ function render() {
 }
 
 const qs = new URLSearchParams(location.search).get("tab");
+// Après une mise à jour automatique, on revient au même écran, au même jour et au même endroit.
+const resume = (() => { try { const r = JSON.parse(sessionStorage.getItem("o75_resume") || "null"); sessionStorage.removeItem("o75_resume"); return r; } catch { return null; } })();
+if (resume?.cur && resume.cur <= today()) cur = resume.cur;
 dot(ready() ? (dirty ? "wait" : "") : "err");
-show(!ready() ? "set" : ["today", "repas", "week", "poids", "set"].includes(qs) ? qs : "today");
+show(!ready() ? "set" : resume?.view && resume.view !== "fav" ? resume.view : ["today", "repas", "week", "poids", "set"].includes(qs) ? qs : "today");
+if (resume?.y) requestAnimationFrame(() => window.scrollTo(0, resume.y));
 sync();
 window.addEventListener("online", () => sync());
 let lastToday = today();
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState !== "visible") return;
+  if (document.visibilityState !== "visible") { if (reloadPending && !typing()) { reloadPending = false; reloadWhenIdle(); } return; }
   if (lastToday !== today()) { if (cur === lastToday) cur = today(); lastToday = today(); render(); }
   sync();
+  swReg?.update().catch(() => {});
 });
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+
+// ---------- mise à jour de l'appli ----------
+// Une nouvelle version publiée (sw.js modifié) est détectée à chaque retour dans l'appli et toutes les 15 min.
+// Le nouveau service worker prend la main tout de suite ; on recharge alors la page, mais jamais pendant une saisie
+// ni avec une feuille ouverte. Les saisies sont déjà dans le téléphone (localStorage), le rechargement ne perd rien.
+
+function reloadWhenIdle() {
+  if (typing() || $("#sheet").classList.contains("on")) { reloadPending = true; return; }
+  try { sessionStorage.setItem("o75_resume", JSON.stringify({ view, cur, y: window.scrollY })); } catch {}
+  location.reload();
+}
+document.addEventListener("focusout", () => setTimeout(() => { if (reloadPending && !typing()) { reloadPending = false; reloadWhenIdle(); } }, 400));
+if ("serviceWorker" in navigator) {
+  let hadCtrl = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (!hadCtrl) { hadCtrl = true; return; } reloadWhenIdle(); });
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((r) => { swReg = r; r.update().catch(() => {}); }).catch(() => {});
+  setInterval(() => swReg?.update().catch(() => {}), 15 * 60e3);
+}
 </script>
 </body>
 </html>
