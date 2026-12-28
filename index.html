@@ -82,6 +82,7 @@ label.l { display: block; font-size: 14px; color: var(--mut); margin: 12px 0 6px
 .ex b { font-weight: 600; }
 .sets { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: -2px; }
 .sets span { font-size: 12px; color: var(--mut); margin-right: 2px; }
+.addset { border: 1px dashed var(--line); background: none; border-radius: 10px; padding: 8px 10px; font-size: 13px; font-weight: 600; color: var(--mut); }
 .ex .sets input { width: 54px; flex: none; text-align: center; padding: 8px 4px; }
 .ex .sets input.ok { border-color: var(--moss); box-shadow: inset 0 0 0 1px var(--moss); }
 .ex input { text-align: right; padding: 10px 52px 10px 6px; }
@@ -405,13 +406,23 @@ function renderToday() {
   $("#t-note").addEventListener("blur", (ev) => { clearTimeout(noteT); if ((ev.target.value.trim()) !== (entry(noteDay).note || "")) { saveNote(ev.target.value); toast("Note enregistrée"); } });
   $("#t-poids-ok")?.addEventListener("click", () => savePoids($("#t-poids").value));
   $("#t-add").onclick = openAddExtra;
+  $$("#v-today [data-addset]").forEach((b) => (b.onclick = () => {
+    const n = b.dataset.addset, xi = b.dataset.x, row = b.parentElement;
+    moreSets[`${cur}|${xi}|${n}`] = row.querySelectorAll("[data-rep]").length + 1;
+    const y = window.scrollY; render(); window.scrollTo(0, y);
+    const ins = $$(`#v-today [data-rep][data-x="${xi}"]`).filter((i) => i.dataset.rep === n);
+    ins.at(-1)?.focus();
+  }));
   $$("#v-today [data-xdone]").forEach((b) => (b.onclick = () => { const i = b.dataset.xdone; const was = entry(cur).extra?.[+i]?.fait; saveSrc(cur, i, (x) => { if (was) delete x.fait; else x.fait = true; }); if (!was) toast("Activité validée"); render(); }));
   $$("#v-today [data-xdel]").forEach((b) => (b.onclick = () => { const i = +b.dataset.xdel; save(cur, (e) => { e.extra = (e.extra || []).filter((_, k) => k !== i); if (!e.extra.length) delete e.extra; }); render(); }));
 }
+// Séries ajoutées à la main au-delà de celles prévues, tant qu'elles sont encore vides (clé : jour|activité|exercice).
+const moreSets = {};
+const nSets = (x, src, xi) => Math.max(x.series || 0, (src.reps?.[x.nom] || []).length, moreSets[`${cur}|${xi}|${x.nom}`] || 0);
 function exList(s, src, xi) {
   return (s.exercices || []).map((x) => `<div class="ex"><div><b>${esc(x.nom)}</b>${x.optionnel ? ` <span class="tag">optionnel</span>` : ""}<div class="mut">${x.series} × ${esc(x.reps)} · repos ${x.repos_s || 90} s${x.optionnel ? " · si le temps le permet" : ""}</div></div>
     <div class="unit"><input type="text" inputmode="decimal" autocomplete="off" step="0.5" data-ex="${esc(x.nom)}" data-x="${xi}" placeholder="${esc(lastLoad(x.nom, cur) ?? "")}" value="${src.charges?.[x.nom] ?? ""}" aria-label="Charge max ${esc(x.nom)}"></div>
-    <div class="sets"><span>Reps</span>${Array.from({ length: x.series }, (_, k) => { const v = src.reps?.[x.nom]?.[k]; return `<input type="text" inputmode="numeric" autocomplete="off" data-rep="${esc(x.nom)}" data-x="${xi}" data-k="${k}" class="${v != null ? "ok" : ""}" placeholder="${esc(lastReps(x.nom, k, cur) ?? `S${k + 1}`)}" value="${v ?? ""}" aria-label="${esc(x.nom)} série ${k + 1} : répétitions faites">`; }).join("")}</div></div>`).join("");
+    <div class="sets"><span>Reps</span>${Array.from({ length: nSets(x, src, xi) }, (_, k) => { const v = src.reps?.[x.nom]?.[k]; return `<input type="text" inputmode="numeric" autocomplete="off" data-rep="${esc(x.nom)}" data-x="${xi}" data-k="${k}" class="${v != null ? "ok" : ""}" placeholder="${esc(lastReps(x.nom, k, cur) ?? `S${k + 1}`)}" value="${v ?? ""}" aria-label="${esc(x.nom)} série ${k + 1} : répétitions faites">`; }).join("")}<button class="addset" data-addset="${esc(x.nom)}" data-x="${xi}" aria-label="Ajouter une série à ${esc(x.nom)}">+ série</button></div></div>`).join("");
 }
 // ---------- Activités en plus de la séance du jour ----------
 const extraSeance = (x) => x.seance === "autre" ? { nom: x.nom || "Autre activité", type: "autre" } : plan?.seances?.[x.seance] || { nom: x.seance, type: "autre" };
