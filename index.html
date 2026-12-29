@@ -59,6 +59,7 @@ main { max-width: 560px; margin: 0 auto; padding: 0 16px calc(96px + env(safe-ar
 .go.done { background: var(--moss); color: #fff; }
 .go:active { transform: scale(.985); }
 .quiet { background: none; border: 0; color: var(--mut); text-decoration: underline; padding: 10px 4px; font-size: 14px; }
+.undo { height: 40px; display: flex; align-items: center; justify-content: center; }
 
 .box { background: var(--surf); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
 .box h3 { margin: 0 0 8px; font: 600 20px var(--cond); }
@@ -366,7 +367,6 @@ function renderToday() {
   } else if (s.type === "salle") { const nOpt = s.exercices.filter((x) => x.optionnel).length; body = `<div class="sub">${s.exercices.length - nOpt} exercices${nOpt ? ` + ${nOpt} optionnel` : ""} · ${s.duree_min || 45} min${s.optionnel ? " · à sauter en premier si la semaine est chargée" : ""}</div>${s.note ? `<div class="sub mut" style="margin-top:6px">${esc(s.note)}</div>` : ""}`; }
   else body = `<div class="sub">${esc(s.details || "Récupère. Tes autres activités comptent aussi.")}</div>`;
 
-  const done = e.fait === true;
   const weighed = typeof e.poids === "number";
   el.innerHTML = `
     ${plan.coach && cur === today() ? `<div class="box coach"><p>${esc(plan.coach)}</p></div>` : ""}
@@ -377,8 +377,7 @@ function renderToday() {
     <div class="plate"><div class="blaze ${blaze}"><i></i><i></i></div>
       <select id="t-seance" aria-label="Changer de séance">${opts}</select>
       <h2>${esc(s.nom)}</h2>${body}</div>
-    ${s.type !== "repos" ? `<button class="go ${done ? "done" : ""}" id="t-valid">${done ? "Séance validée ✓" : "Valider la séance"}</button>
-      ${done ? `<div style="text-align:center"><button class="quiet" id="t-undo">Annuler la validation</button></div>` : ""}` : ""}
+    ${s.type !== "repos" ? `<div id="t-state"></div>` : ""}
     ${s.type === "salle" ? `<div class="box" style="margin-top:14px"><h3>Charges</h3>
       <div class="mut" style="margin:-4px 0 6px">Charge = ton poids max de la séance. En grisé : ta charge max et tes reps de la dernière fois.</div>
       ${exList(s, e, "")}
@@ -389,16 +388,17 @@ function renderToday() {
       <textarea id="t-note" placeholder="Douleur, blessure, fatigue, séance modifiée…">${esc(e.note || "")}</textarea>
       <div class="mut" style="margin-top:6px">Le coach la lit lors de la vérification du soir.</div></div>`;
 
-  $("#t-seance").onchange = (ev) => { save(cur, (x) => { x.seance = ev.target.value; delete x.fait; }); render(); };
-  $("#t-valid")?.addEventListener("click", () => { save(cur, (x) => { x.fait = true; x.seance = sid; }); toast("Séance validée"); render(); });
-  $("#t-undo")?.addEventListener("click", () => { save(cur, (x) => { delete x.fait; }); render(); });
+  $("#t-seance").onchange = (ev) => { save(cur, (x) => { x.seance = ev.target.value; delete x.fait; delete x.fait_auto; }); render(); };
+  drawValid(s, sid);
   $$("#v-today [data-ex]").forEach((i) => i.addEventListener("change", () => saveSrc(cur, i.dataset.x, (x) => {
     const v = num(i.value); x.charges = { ...(x.charges || {}) }; if (v == null) delete x.charges[i.dataset.ex]; else x.charges[i.dataset.ex] = v;
+    autoValid(x, i.dataset.x, v);
   })));
   $$("#v-today [data-rep]").forEach((i) => i.addEventListener("change", () => {
     const v = num(i.value), n = i.dataset.rep, k = +i.dataset.k; i.classList.toggle("ok", v != null);
     saveSrc(cur, i.dataset.x, (x) => { x.reps = { ...(x.reps || {}) }; const a = [...(x.reps[n] || [])]; a[k] = v == null ? null : Math.round(v);
-      while (a.length && a.at(-1) == null) a.pop(); if (a.length) x.reps[n] = a; else delete x.reps[n]; if (!Object.keys(x.reps).length) delete x.reps; });
+      while (a.length && a.at(-1) == null) a.pop(); if (a.length) x.reps[n] = a; else delete x.reps[n]; if (!Object.keys(x.reps).length) delete x.reps;
+      autoValid(x, i.dataset.x, v); });
   }));
   // La note s'enregistre pendant la frappe (après 1 s de pause), sans jamais redessiner l'écran.
   let noteT; const noteDay = cur;
@@ -414,8 +414,31 @@ function renderToday() {
     const ins = $$(`#v-today [data-rep][data-x="${xi}"]`).filter((i) => i.dataset.rep === n);
     ins.at(-1)?.focus();
   }));
-  $$("#v-today [data-xdone]").forEach((b) => (b.onclick = () => { const i = b.dataset.xdone; const was = entry(cur).extra?.[+i]?.fait; saveSrc(cur, i, (x) => { if (was) delete x.fait; else x.fait = true; }); if (!was) toast("Activité validée"); render(); }));
+  $$("#v-today [data-xdone]").forEach((b) => (b.onclick = () => { const i = b.dataset.xdone; const was = entry(cur).extra?.[+i]?.fait; saveSrc(cur, i, (x) => { if (was) unvalid(x, extraSeance(x)); else { x.fait = true; delete x.fait_auto; } }); if (!was) toast("Activité validée"); render(); }));
   $$("#v-today [data-xdel]").forEach((b) => (b.onclick = () => { const i = +b.dataset.xdel; save(cur, (e) => { e.extra = (e.extra || []).filter((_, k) => k !== i); if (!e.extra.length) delete e.extra; }); render(); }));
+}
+// ---------- Validation (à la main, ou automatique dès la première valeur saisie) ----------
+// fait: true = validée ; fait: false = annulée à la main alors que des valeurs sont saisies (plus de validation automatique) ; fait_auto = validée par la saisie.
+const hasVals = (x, s) => (s?.exercices || []).some(({ nom }) => x.charges?.[nom] != null || (x.reps?.[nom] || []).some((v) => v != null));
+function unvalid(x, s) { delete x.fait_auto; if (hasVals(x, s)) x.fait = false; else delete x.fait; }
+// Appelée pendant l'enregistrement d'une valeur v dans x (séance du jour si xi = "", sinon activité en plus n° xi).
+function autoValid(x, xi, v) {
+  const main = xi === "", sid = main ? sessionOf(cur).sid : x.seance, s = main ? plan.seances[sid] : extraSeance(x);
+  if (v != null && x.fait == null) { x.fait = true; x.fait_auto = true; if (main) x.seance = sid; toast(main ? "Séance validée" : "Activité validée"); }
+  else if (v == null && !hasVals(x, s) && (x.fait_auto || x.fait === false)) { delete x.fait; delete x.fait_auto; }
+  else return;
+  // On ne redessine que le bouton : redessiner l'écran ferait perdre la case en cours de saisie. x n'est enregistré qu'après ce retour, d'où l'attente.
+  const ok = x.fait === true;
+  queueMicrotask(() => { if (main) drawValid(s, sid); else { const b = $(`#v-today [data-xdone="${xi}"]`); if (b) { b.classList.toggle("ok", ok); b.textContent = ok ? "Faite ✓" : "Valider"; } } });
+}
+function drawValid(s, sid) {
+  const box = $("#t-state"); if (!box) return;
+  const done = entry(cur).fait === true, auto = s.type === "salle" && entry(cur).fait == null;
+  // Ligne du dessous de hauteur fixe en salle : le reste de l'écran ne bouge pas quand la séance se valide pendant la saisie.
+  box.innerHTML = `<button class="go ${done ? "done" : ""}" id="t-valid">${done ? "Séance validée ✓" : "Valider la séance"}</button>
+    ${done || s.type === "salle" ? `<div class="undo">${done ? `<button class="quiet" id="t-undo">Annuler la validation</button>` : auto ? `<span class="mut">Se valide dès ta première valeur saisie</span>` : ""}</div>` : ""}`;
+  $("#t-valid").onclick = () => { save(cur, (x) => { x.fait = true; delete x.fait_auto; x.seance = sid; }); toast("Séance validée"); render(); };
+  if (done) $("#t-undo").onclick = () => { save(cur, (x) => unvalid(x, s)); render(); };
 }
 // Séries ajoutées à la main au-delà de celles prévues, tant qu'elles sont encore vides (clé : jour|activité|exercice).
 const moreSets = {};
